@@ -23,7 +23,7 @@ Options considered:
 
 1. **Access token:** a JWT (HS256, signed with `JWT_SECRET`) with `sub` = user id and `email`.
    Lifetime **15 minutes**. Sent as `Authorization: Bearer ...`. Not stored by the server.
-2. **Refresh token:** 256 bits of randomness, Base64URL encoded, lifetime **30 days**. The server
+2. **Refresh token:** 256 bits of randomness, Base64URL encoded, lifetime **7 days** (changed from 30 days by the developer, 2026-11-27). The server
    stores only its **SHA-256 hash** in `refresh_tokens`. A leaked database cannot be used to log in.
    SHA-256 is enough here, unlike for passwords, because the input is random and has no low entropy to
    guess.

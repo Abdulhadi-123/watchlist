@@ -54,7 +54,7 @@ Pitfall: a JWT cannot be revoked before it expires. That is why the lifetime is 
 | | Access token | Refresh token |
 |---|---|---|
 | Format | Signed JWT | Random opaque string |
-| Lifetime | 15 minutes | 30 days |
+| Lifetime | 15 minutes | 7 days |
 | Sent on | Every API call | Only to `/auth/refresh` |
 | Stored on server | No | Yes, as a SHA-256 hash |
 | Can be revoked | No (expires quickly) | Yes |
