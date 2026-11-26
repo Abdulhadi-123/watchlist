@@ -1,0 +1,9 @@
+/// Compile-time configuration. Override per environment with:
+///   flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8081
+/// (10.0.2.2 is the Android emulator's alias for the host machine's localhost.)
+class AppConfig {
+  static const apiBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://localhost:8081',
+  );
+}

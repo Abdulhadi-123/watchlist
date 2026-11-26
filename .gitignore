@@ -1,0 +1,27 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Maven (backend)
+backend/target/
+
+# Flutter / Dart (mobile)
+mobile/build/
+mobile/.dart_tool/
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
+mobile/.packages
+
+# Gradle / Android build output (mobile)
+**/android/.gradle/
+**/android/app/debug/
+**/android/app/profile/
+**/android/app/release/
+
+# IDE and tooling
+.idea/
+.vscode/
+*.iml
+*.swp
+.DS_Store
