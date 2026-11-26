@@ -16,6 +16,11 @@ class TitlesPage extends ConsumerWidget {
         title: const Text('TV Time'),
         actions: [
           IconButton(
+            tooltip: 'Sign out',
+            icon: const Icon(Icons.logout),
+            onPressed: () => ref.read(sessionControllerProvider.notifier).signOut(),
+          ),
+          IconButton(
             tooltip: 'Backend health',
             icon: const Icon(Icons.monitor_heart_outlined),
             onPressed: () => Navigator.of(context).push(

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'presentation/title/titles_page.dart';
+import 'presentation/auth/auth_gate.dart';
 
 void main() {
   runApp(const ProviderScope(child: TvTimeApp()));
@@ -15,7 +15,7 @@ class TvTimeApp extends StatelessWidget {
     return MaterialApp(
       title: 'TV Time',
       theme: ThemeData(colorSchemeSeed: Colors.indigo, useMaterial3: true),
-      home: const TitlesPage(),
+      home: const AuthGate(),
     );
   }
 }

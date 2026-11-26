@@ -25,7 +25,7 @@ a learning vehicle for a Flutter developer learning Spring Boot. Explain the
 - Backend: Spring Boot 4.2 (Java 21, Maven), Spring Web, Spring Data JPA, Flyway, Spring Security (from M3)
 - Database: PostgreSQL 16, run via Docker Compose
 - Frontend: Flutter (Dart), Riverpod for state and DI (ADR-0002), app lives in `mobile/`
-- Auth: JWT access + refresh tokens (from M3)
+- Auth: JWT access tokens (15 min) + rotated refresh tokens stored as hashes (ADR-0006)
 - External data: TMDB API (from M6)
 - Containers: Docker (from M11)
 
@@ -74,6 +74,7 @@ is needed.
   Never edit an applied migration; add a new one.
 - Comments: only where the *why* is non-obvious. Keep code compact.
 - Secrets: never commit secrets. Use environment variables (`.env` is gitignored).
+- `JWT_SECRET` (32+ chars) is required by the backend. `scripts/dev-backend.sh` generates one per run if unset.
 
 ## Commands
 
@@ -88,7 +89,8 @@ export PATH=$JAVA_HOME/bin:~/tools/apache-maven-3.9.9/bin:~/tools/flutter/bin:$P
 docker compose up -d db                       # start; use `docker compose down` to stop
 
 # Backend (Spring Boot 4.2, Maven)
-cd backend && SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run   # dev profile loads sample data; port 8081 (8080 is used by the local GitLab container)
+scripts/dev-backend.sh                        # preferred: starts db + backend on 8081 with its own env
+cd backend && SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run   # manual alternative; port 8081 (8080 is used by the local GitLab container)
 cd backend && ./mvnw test                     # needs Docker running (Testcontainers)
 curl localhost:8081/api/v1/titles             # sample titles (dev profile)
 curl localhost:8081/actuator/health           # expect {"status":"UP"}
@@ -100,7 +102,7 @@ cd mobile && flutter test
 cd mobile && flutter run -d linux --dart-define=API_BASE_URL=http://localhost:8081
 ```
 
-Migrations: `backend/src/main/resources/db/migration/` (V1-V4). Never edit an applied one; add V5+.
+Migrations: `backend/src/main/resources/db/migration/` (V1-V5). Never edit an applied one; add V6+.
 Dev sample data: `db/dev/R__dev_seed.sql`, loaded only with the `dev` profile.
 
 Not yet available: Dockerfiles (M11), the Flutter app connected to the dev API via the emulator (M4+).

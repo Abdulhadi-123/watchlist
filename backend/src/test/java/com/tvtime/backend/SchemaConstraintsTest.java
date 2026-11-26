@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * (another service, a manual SQL fix), so the schema is the last line of defence.
  */
 @Import(TestcontainersConfiguration.class)
-@SpringBootTest
+@SpringBootTest(properties = "JWT_SECRET=test-only-secret-key-at-least-32-characters")
 @ActiveProfiles("dev")
 @Transactional
 class SchemaConstraintsTest {

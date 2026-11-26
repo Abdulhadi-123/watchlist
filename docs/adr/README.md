@@ -50,3 +50,5 @@ What becomes easier, what becomes harder, and what we accept as a trade-off.
 | 0003 | Monorepo layout                        | Accepted |
 | 0004 | Relational schema for catalog and tracking | Accepted |
 | 0005 | Flyway migrations, validate-only Hibernate, dev seed profile | Accepted |
+| 0006 | Authentication: JWT access + rotated refresh tokens | Accepted |
+| 0007 | Linux desktop keeps the session in memory (amends 0006) | Accepted |
