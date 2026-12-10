@@ -11,7 +11,9 @@ import '../data/title/http_title_repository.dart';
 import '../domain/auth/auth_repository.dart';
 import '../domain/auth/session_store.dart';
 import '../domain/health/health_repository.dart';
+import '../domain/title/catalog_exception.dart';
 import '../domain/title/media_title.dart';
+import '../domain/title/title_detail.dart';
 import '../domain/title/title_repository.dart';
 import 'auth/session_controller.dart';
 import 'config/app_config.dart';
@@ -66,4 +68,20 @@ final titleRepositoryProvider = Provider<TitleRepository>(
 
 final titlesProvider = FutureProvider<List<MediaTitle>>(
   (ref) => ref.watch(titleRepositoryProvider).fetchTitles(),
+);
+
+// Riverpod retries failed providers by default. A 404 will not fix itself, so it is not retried.
+Duration? _retryUnlessNotFound(int retryCount, Object error) =>
+    error is CatalogNotFoundException || retryCount >= 3 ? null : Duration(milliseconds: 200 * (1 << retryCount));
+
+/// One provider instance per title id (family). autoDispose frees the cache when the detail screen closes.
+final titleDetailProvider = FutureProvider.autoDispose.family<TitleDetail, int>(
+  (ref, titleId) => ref.watch(titleRepositoryProvider).fetchTitleDetail(titleId),
+  retry: _retryUnlessNotFound,
+);
+
+/// The family key is a record: records compare by value, so equal (titleId, seasonNumber) pairs share one provider.
+final episodesProvider = FutureProvider.autoDispose.family<List<Episode>, ({int titleId, int seasonNumber})>(
+  (ref, key) => ref.watch(titleRepositoryProvider).fetchEpisodes(key.titleId, key.seasonNumber),
+  retry: _retryUnlessNotFound,
 );

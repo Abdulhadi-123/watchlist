@@ -8,16 +8,27 @@ INSERT INTO titles (kind, name, overview, release_date, external_id) VALUES
 ON CONFLICT (external_id) DO NOTHING;
 
 INSERT INTO seasons (title_id, season_number, name)
-SELECT id, 1, 'Season 1' FROM titles WHERE external_id = '1396'
+SELECT t.id, s.season_number, s.name
+FROM titles t
+JOIN (VALUES
+    ('1396',  1, 'Season 1'),
+    ('1396',  2, 'Season 2'),
+    ('95396', 1, 'Season 1')
+) AS s (external_id, season_number, name) ON s.external_id = t.external_id
 ON CONFLICT (title_id, season_number) DO NOTHING;
 
 INSERT INTO episodes (season_id, episode_number, name, air_date, runtime_minutes)
 SELECT s.id, e.episode_number, e.name, e.air_date, e.runtime_minutes
 FROM seasons s
 JOIN titles t ON t.id = s.title_id
-CROSS JOIN (VALUES
-    (1, 'Pilot',           DATE '2008-01-20', 58),
-    (2, 'Cat''s in the Bag...', DATE '2008-01-27', 48)
-) AS e (episode_number, name, air_date, runtime_minutes)
-WHERE t.external_id = '1396' AND s.season_number = 1
+JOIN (VALUES
+    ('1396',  1, 1, 'Pilot',                        DATE '2008-01-20', 58),
+    ('1396',  1, 2, 'Cat''s in the Bag...',         DATE '2008-01-27', 48),
+    ('1396',  1, 3, '...And the Bag''s in the River', DATE '2008-02-10', 48),
+    ('1396',  2, 1, 'Seven Thirty-Seven',           DATE '2009-03-08', 47),
+    ('1396',  2, 2, 'Grilled',                      DATE '2009-03-15', 46),
+    ('95396', 1, 1, 'Good News About Hell',         DATE '2022-02-18', 57),
+    ('95396', 1, 2, 'Half Loop',                    DATE '2022-02-18', 53)
+) AS e (external_id, season_number, episode_number, name, air_date, runtime_minutes)
+    ON e.external_id = t.external_id AND e.season_number = s.season_number
 ON CONFLICT (season_id, episode_number) DO NOTHING;

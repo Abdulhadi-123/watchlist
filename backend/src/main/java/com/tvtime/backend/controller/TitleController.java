@@ -1,8 +1,13 @@
 package com.tvtime.backend.controller;
 
+import com.tvtime.backend.dto.EpisodeResponse;
+import com.tvtime.backend.dto.TitleDetailResponse;
 import com.tvtime.backend.dto.TitleResponse;
 import com.tvtime.backend.service.TitleService;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -21,6 +26,17 @@ public class TitleController {
 	@GetMapping
 	public List<TitleResponse> list() {
 		return titleService.listTitles();
+	}
+
+	@GetMapping("/{id}")
+	public TitleDetailResponse get(@PathVariable @Positive long id) {
+		return titleService.getTitle(id);
+	}
+
+	// Seasons are addressed by their number (natural key), not their database id: /titles/1/seasons/2/episodes.
+	@GetMapping("/{id}/seasons/{seasonNumber}/episodes")
+	public List<EpisodeResponse> episodes(@PathVariable @Positive long id, @PathVariable @PositiveOrZero int seasonNumber) {
+		return titleService.listEpisodes(id, seasonNumber);
 	}
 
 }

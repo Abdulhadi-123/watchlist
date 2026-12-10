@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers.dart';
 import '../../domain/title/media_title.dart';
 import '../health/health_page.dart';
+import 'title_detail_page.dart';
 
 class TitlesPage extends ConsumerWidget {
   const TitlesPage({super.key});
@@ -60,6 +61,10 @@ class _TitleTile extends StatelessWidget {
     return ListTile(
       title: Text(title.name),
       subtitle: Text(year == null ? kindLabel : '$kindLabel · $year'),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => TitleDetailPage(titleId: title.id, titleName: title.name),
+      )),
     );
   }
 }
