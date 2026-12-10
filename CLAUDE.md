@@ -78,12 +78,18 @@ is needed.
 
 ## Commands
 
-Verified on this machine. Tools live in `~/tools` (not system-wide), so export
-them in every new shell:
+Development moved from WSL to native Windows (ADR-0008). Run commands from Git Bash in the repo root
+(`C:\Users\33bbe\OneDrive\Desktop\imdb_app`). Toolchain on this machine:
+
+- Java 21: Android Studio's bundled JBR (`/c/Program Files/Android/Android Studio1/jbr`). The `java` on
+  PATH is 27, so always set `JAVA_HOME`. `scripts/dev-backend.sh` picks the JBR automatically.
+- Maven: the wrapper (`./mvnw`), no global install.
+- Docker Desktop (needed for Postgres and Testcontainers). Start it before the backend or tests.
+- Flutter 3.50 at `C:\src\flutter`, with VS Build Tools 2026 (Desktop C++ + ATL) for the Windows target.
 
 ```bash
-export JAVA_HOME=~/tools/jdk-21.0.13.1+2
-export PATH=$JAVA_HOME/bin:~/tools/apache-maven-3.9.9/bin:~/tools/flutter/bin:$PATH
+export JAVA_HOME="/c/Program Files/Android/Android Studio1/jbr"
+# WSL (legacy): export JAVA_HOME=~/tools/jdk-21.0.13.1+2 and add ~/tools/{apache-maven-3.9.9,flutter}/bin to PATH
 
 # Database (Postgres 16 via docker-compose.yml, port 5432)
 docker compose up -d db                       # start; use `docker compose down` to stop
@@ -95,11 +101,12 @@ cd backend && ./mvnw test                     # needs Docker running (Testcontai
 curl localhost:8081/api/v1/titles             # sample titles (dev profile)
 curl localhost:8081/actuator/health           # expect {"status":"UP"}
 
-# Mobile (Flutter 3.50, Linux SDK)
+# Mobile (Flutter 3.50)
 cd mobile && flutter pub get
 cd mobile && flutter analyze
-cd mobile && flutter test
-cd mobile && flutter run -d linux --dart-define=API_BASE_URL=http://localhost:8081
+cd mobile && flutter test                    # if it fails to delete build/native_assets (OneDrive lock): rm -rf build
+cd mobile && flutter run -d windows           # Windows desktop; API defaults to http://localhost:8081
+cd mobile && flutter run -d linux --dart-define=API_BASE_URL=http://localhost:8081   # WSL only
 ```
 
 Migrations: `backend/src/main/resources/db/migration/` (V1-V5). Never edit an applied one; add V6+.

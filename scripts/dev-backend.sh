@@ -4,8 +4,17 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-export JAVA_HOME="${JAVA_HOME:-$HOME/tools/jdk-21.0.13.1+2}"
+# Java 21: WSL keeps it in ~/tools; on Windows, Android Studio's bundled JBR is used (see ADR-0008).
+if [ -z "${JAVA_HOME:-}" ]; then
+  for jdk in "$HOME/tools/jdk-21.0.13.1+2" "/c/Program Files/Android/Android Studio1/jbr"; do
+    if [ -d "$jdk" ]; then export JAVA_HOME="$jdk"; break; fi
+  done
+fi
 export PATH="$JAVA_HOME/bin:$PATH"
+# Docker Desktop's CLI is not on PATH in shells opened before it was installed.
+if ! command -v docker >/dev/null && [ -d "/c/Program Files/Docker/Docker/resources/bin" ]; then
+  export PATH="/c/Program Files/Docker/Docker/resources/bin:$PATH"
+fi
 export PORT=8081
 export SPRING_PROFILES_ACTIVE=dev
 # A fresh random secret per run unless you set one. Access tokens from a previous run become invalid, which is fine for dev.
