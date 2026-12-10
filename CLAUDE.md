@@ -112,7 +112,10 @@ cd mobile && flutter run -d linux --dart-define=API_BASE_URL=http://localhost:80
 Migrations: `backend/src/main/resources/db/migration/` (V1-V5). Never edit an applied one; add V6+.
 Dev sample data: `db/dev/R__dev_seed.sql`, loaded only with the `dev` profile.
 
-Not yet available: Dockerfiles (M11), the Flutter app connected to the dev API via the emulator (M4+).
+Not yet available: Dockerfiles (M11), Android emulator setup (the Windows desktop app is the dev target).
+
+Planned after M6: a generic "Import from other apps" milestone (one import pipeline, one adapter per
+source app such as Letterboxd, TV Time, Trakt, IMDb). See `docs/milestones/05-watch-tracking.md`.
 
 ## Decisions log
 

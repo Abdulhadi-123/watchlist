@@ -54,3 +54,4 @@ What becomes easier, what becomes harder, and what we accept as a trade-off.
 | 0007 | Linux desktop keeps the session in memory (amends 0006) | Accepted |
 | 0008 | Develop natively on Windows instead of WSL | Accepted |
 | 0009 | Read-only catalog API until TMDB import | Accepted |
+| 0010 | Watch status changes automatically from episode progress | Accepted |

@@ -53,8 +53,8 @@ class CatalogApiTest {
 
 		assertThat(detail.name()).isEqualTo("Breaking Bad");
 		assertThat(detail.seasons()).containsExactly(
-				new SeasonSummaryResponse(1, "Season 1", 3),
-				new SeasonSummaryResponse(2, "Season 2", 2));
+				new SeasonSummaryResponse(1, "Season 1", 3, 0),
+				new SeasonSummaryResponse(2, "Season 2", 2, 0));
 	}
 
 	@Test

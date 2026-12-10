@@ -21,7 +21,7 @@ public class GlobalExceptionHandler {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
 	}
 
-	@ExceptionHandler({TitleNotFoundException.class, SeasonNotFoundException.class})
+	@ExceptionHandler({TitleNotFoundException.class, SeasonNotFoundException.class, EpisodeNotFoundException.class})
 	ProblemDetail handleNotFound(RuntimeException e) {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
 	}

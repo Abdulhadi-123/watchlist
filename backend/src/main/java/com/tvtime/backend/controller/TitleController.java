@@ -6,6 +6,8 @@ import com.tvtime.backend.dto.TitleResponse;
 import com.tvtime.backend.service.TitleService;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -29,14 +31,15 @@ public class TitleController {
 	}
 
 	@GetMapping("/{id}")
-	public TitleDetailResponse get(@PathVariable @Positive long id) {
-		return titleService.getTitle(id);
+	public TitleDetailResponse get(@PathVariable @Positive long id, @AuthenticationPrincipal Jwt jwt) {
+		return titleService.getTitle(id, CurrentUser.id(jwt));
 	}
 
 	// Seasons are addressed by their number (natural key), not their database id: /titles/1/seasons/2/episodes.
 	@GetMapping("/{id}/seasons/{seasonNumber}/episodes")
-	public List<EpisodeResponse> episodes(@PathVariable @Positive long id, @PathVariable @PositiveOrZero int seasonNumber) {
-		return titleService.listEpisodes(id, seasonNumber);
+	public List<EpisodeResponse> episodes(@PathVariable @Positive long id, @PathVariable @PositiveOrZero int seasonNumber,
+			@AuthenticationPrincipal Jwt jwt) {
+		return titleService.listEpisodes(id, seasonNumber, CurrentUser.id(jwt));
 	}
 
 }

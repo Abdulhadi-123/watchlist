@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/providers.dart';
 import '../../domain/title/catalog_exception.dart';
 import '../../domain/title/title_detail.dart';
+import '../library/tracking_feedback.dart';
 
 class SeasonEpisodesPage extends ConsumerWidget {
   const SeasonEpisodesPage({
@@ -19,7 +20,8 @@ class SeasonEpisodesPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final episodes = ref.watch(episodesProvider((titleId: titleId, seasonNumber: seasonNumber)));
+    final provider = episodesProvider((titleId: titleId, seasonNumber: seasonNumber));
+    final episodes = ref.watch(provider);
     return Scaffold(
       appBar: AppBar(title: Text(seasonName)),
       body: episodes.when(
@@ -27,7 +29,11 @@ class SeasonEpisodesPage extends ConsumerWidget {
             ? const Center(child: Text('No episodes yet'))
             : ListView.builder(
                 itemCount: items.length,
-                itemBuilder: (context, index) => _EpisodeTile(episode: items[index]),
+                itemBuilder: (context, index) => _EpisodeTile(
+                  episode: items[index],
+                  onWatched: (watched) =>
+                      runTracking(context, () => ref.read(provider.notifier).setWatched(items[index], watched: watched)),
+                ),
               ),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(
@@ -41,9 +47,10 @@ class SeasonEpisodesPage extends ConsumerWidget {
 }
 
 class _EpisodeTile extends StatelessWidget {
-  const _EpisodeTile({required this.episode});
+  const _EpisodeTile({required this.episode, required this.onWatched});
 
   final Episode episode;
+  final ValueChanged<bool> onWatched;
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +62,7 @@ class _EpisodeTile extends StatelessWidget {
       leading: CircleAvatar(child: Text('${episode.episodeNumber}')),
       title: Text(episode.name),
       subtitle: details.isEmpty ? null : Text(details.join(' · ')),
+      trailing: Checkbox(value: episode.watched, onChanged: (value) => onWatched(value ?? false)),
     );
   }
 

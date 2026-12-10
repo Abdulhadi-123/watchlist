@@ -6,6 +6,7 @@ import '../../domain/title/catalog_exception.dart';
 import '../../domain/title/media_title.dart';
 import '../../domain/title/title_detail.dart';
 import '../../domain/title/title_repository.dart';
+import '../library/watch_status_codec.dart';
 
 class HttpTitleRepository implements TitleRepository {
   HttpTitleRepository({required this.baseUrl, required this.client});
@@ -28,9 +29,14 @@ class HttpTitleRepository implements TitleRepository {
               seasonNumber: s['seasonNumber'] as int,
               name: s['name'] as String?,
               episodeCount: s['episodeCount'] as int,
+              watchedCount: s['watchedCount'] as int? ?? 0,
             ))
         .toList();
-    return TitleDetail(title: _titleFromJson(json), seasons: seasons);
+    return TitleDetail(
+      title: _titleFromJson(json),
+      seasons: seasons,
+      libraryStatus: watchStatusFromJson(json['libraryStatus']),
+    );
   }
 
   @override
@@ -44,6 +50,7 @@ class HttpTitleRepository implements TitleRepository {
               name: e['name'] as String,
               airDate: _date(e['airDate']),
               runtimeMinutes: e['runtimeMinutes'] as int?,
+              watched: e['watched'] as bool? ?? false,
             ))
         .toList();
   }

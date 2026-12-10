@@ -2,23 +2,25 @@ package com.tvtime.backend.dto;
 
 import com.tvtime.backend.domain.Title;
 import com.tvtime.backend.domain.TitleKind;
+import com.tvtime.backend.domain.WatchStatus;
 
 import java.time.LocalDate;
 import java.util.List;
 
-/** One title with its season summaries. Movies always have an empty season list. */
+/** {@code libraryStatus} is the caller's status, or null when the title is not in their library. */
 public record TitleDetailResponse(
 		Long id,
 		TitleKind kind,
 		String name,
 		String overview,
 		LocalDate releaseDate,
-		List<SeasonSummaryResponse> seasons
+		List<SeasonSummaryResponse> seasons,
+		WatchStatus libraryStatus
 ) {
 
-	public static TitleDetailResponse from(Title title, List<SeasonSummaryResponse> seasons) {
+	public static TitleDetailResponse from(Title title, List<SeasonSummaryResponse> seasons, WatchStatus libraryStatus) {
 		return new TitleDetailResponse(title.getId(), title.getKind(), title.getName(), title.getOverview(),
-				title.getReleaseDate(), seasons);
+				title.getReleaseDate(), seasons, libraryStatus);
 	}
 
 }

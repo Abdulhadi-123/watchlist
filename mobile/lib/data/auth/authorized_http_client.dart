@@ -14,7 +14,9 @@ abstract class TokenRefresher {
 /// Decorator over an [http.Client] (the decorator pattern). Adds the bearer token to every request.
 /// On a 401 it renews the token once and retries, so screens never handle token expiry themselves.
 ///
-/// Limitation: only [http.Request] can be replayed. This is fine for the GET-only API so far.
+/// Only [http.Request] can be replayed (multipart/streamed requests cannot). That covers every call the app makes,
+/// including the PUT/DELETE tracking calls: their small bodies are copied byte for byte. Replaying them is safe
+/// because they are idempotent.
 class AuthorizedHttpClient extends http.BaseClient {
   AuthorizedHttpClient({required this.inner, required this.tokens});
 

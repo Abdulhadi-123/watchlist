@@ -7,15 +7,20 @@ import '../data/auth/http_auth_repository.dart';
 import '../data/auth/memory_session_store.dart';
 import '../data/auth/secure_session_store.dart';
 import '../data/health/http_health_repository.dart';
+import '../data/library/http_library_repository.dart';
 import '../data/title/http_title_repository.dart';
 import '../domain/auth/auth_repository.dart';
 import '../domain/auth/session_store.dart';
 import '../domain/health/health_repository.dart';
+import '../domain/library/library_entry.dart';
+import '../domain/library/library_repository.dart';
 import '../domain/title/catalog_exception.dart';
 import '../domain/title/media_title.dart';
 import '../domain/title/title_detail.dart';
 import '../domain/title/title_repository.dart';
 import 'auth/session_controller.dart';
+import 'library/episodes_controller.dart';
+import 'library/title_detail_controller.dart';
 import 'config/app_config.dart';
 
 /// Composition root: the only place that decides which concrete classes are used.
@@ -74,14 +79,25 @@ final titlesProvider = FutureProvider<List<MediaTitle>>(
 Duration? _retryUnlessNotFound(int retryCount, Object error) =>
     error is CatalogNotFoundException || retryCount >= 3 ? null : Duration(milliseconds: 200 * (1 << retryCount));
 
-/// One provider instance per title id (family). autoDispose frees the cache when the detail screen closes.
-final titleDetailProvider = FutureProvider.autoDispose.family<TitleDetail, int>(
-  (ref, titleId) => ref.watch(titleRepositoryProvider).fetchTitleDetail(titleId),
+/// One controller instance per title id (family). autoDispose frees it when the detail screen closes.
+final titleDetailProvider = AsyncNotifierProvider.autoDispose.family<TitleDetailController, TitleDetail, int>(
+  TitleDetailController.new,
   retry: _retryUnlessNotFound,
 );
 
 /// The family key is a record: records compare by value, so equal (titleId, seasonNumber) pairs share one provider.
-final episodesProvider = FutureProvider.autoDispose.family<List<Episode>, ({int titleId, int seasonNumber})>(
-  (ref, key) => ref.watch(titleRepositoryProvider).fetchEpisodes(key.titleId, key.seasonNumber),
+final episodesProvider = AsyncNotifierProvider.autoDispose.family<EpisodesController, List<Episode>, EpisodesKey>(
+  EpisodesController.new,
   retry: _retryUnlessNotFound,
+);
+
+final libraryRepositoryProvider = Provider<LibraryRepository>(
+  (ref) => HttpLibraryRepository(
+    baseUrl: AppConfig.apiBaseUrl,
+    client: ref.watch(authorizedClientProvider),
+  ),
+);
+
+final libraryProvider = FutureProvider.autoDispose<List<LibraryEntry>>(
+  (ref) => ref.watch(libraryRepositoryProvider).fetchLibrary(),
 );
