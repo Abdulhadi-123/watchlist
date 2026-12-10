@@ -186,7 +186,8 @@ the stored token, so being offline does not sign the user out.
 - Linux desktop build (`flutter build linux --debug`) succeeds after installing `libsecret-1-dev`.
 - The built app ran for 25 seconds against the live backend without crashing. The first version
   aborted with `LibsecretError` until the Linux store change above.
-- Not yet verified: a full sign-in, title list, and sign-out in the window. That needs a manual check.
+- Manual check on the Windows desktop app (2026-12-11, see ADR-0008): register, title list, sign-out and
+  sign-in all work, and the session survives an app restart (Windows Credential Manager).
 
 ## Common pitfalls
 
