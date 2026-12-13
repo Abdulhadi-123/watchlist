@@ -15,7 +15,7 @@ abstract class TokenRefresher {
 /// On a 401 it renews the token once and retries, so screens never handle token expiry themselves.
 ///
 /// Only [http.Request] can be replayed (multipart/streamed requests cannot). That covers every call the app makes,
-/// including the PUT/DELETE tracking calls: their small bodies are copied byte for byte. Replaying them is safe
+/// including the PUT/DELETE tracking calls and the POST import: their small bodies are copied byte for byte. Replaying them is safe
 /// because they are idempotent.
 class AuthorizedHttpClient extends http.BaseClient {
   AuthorizedHttpClient({required this.inner, required this.tokens});

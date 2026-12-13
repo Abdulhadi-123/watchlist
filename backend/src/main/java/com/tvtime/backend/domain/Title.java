@@ -14,8 +14,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 /**
- * JPA entity mapped to the {@code titles} table (see V2__create_catalog.sql).
+ * JPA entity mapped to the {@code titles} table (see V2__create_catalog.sql, V6__tmdb_sync.sql).
  * Entities are mutable and carry database identity; API responses use DTOs instead.
+ * TMDB imports write this table with SQL upserts (CatalogImportRepository), so there are no setters.
  */
 @Entity
 @Table(name = "titles")
@@ -37,8 +38,14 @@ public class Title {
 
 	private LocalDate releaseDate;
 
-	@Column(unique = true, length = 50)
+	// TMDB id. Unique together with kind, not alone (V6).
+	@Column(length = 50)
 	private String externalId;
+
+	@Column(length = 100)
+	private String posterPath;
+
+	private Instant lastSyncedAt;
 
 	@CreationTimestamp
 	@Column(nullable = false, updatable = false)
@@ -78,6 +85,14 @@ public class Title {
 
 	public String getExternalId() {
 		return externalId;
+	}
+
+	public String getPosterPath() {
+		return posterPath;
+	}
+
+	public Instant getLastSyncedAt() {
+		return lastSyncedAt;
 	}
 
 	public Instant getCreatedAt() {

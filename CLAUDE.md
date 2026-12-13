@@ -26,7 +26,7 @@ a learning vehicle for a Flutter developer learning Spring Boot. Explain the
 - Database: PostgreSQL 16, run via Docker Compose
 - Frontend: Flutter (Dart), Riverpod for state and DI (ADR-0002), app lives in `mobile/`
 - Auth: JWT access tokens (15 min) + rotated refresh tokens stored as hashes (ADR-0006)
-- External data: TMDB API (from M6)
+- External data: TMDB API (from M6, ADR-0011): RestClient in `tmdb/`, Caffeine cache, daily popular import
 - Containers: Docker (from M11)
 
 ## Folder structure
@@ -46,6 +46,7 @@ imdb_app/
       dto/                  # request/response records (never expose entities)
       config/               # Spring configuration classes
       exception/            # domain exceptions + @RestControllerAdvice handler
+      tmdb/                 # TMDB HTTP client + TMDB JSON records (the only code that knows TMDB)
     src/main/resources/
       db/migration/         # Flyway SQL migrations: V1__init.sql, V2__...
   mobile/                   # Flutter app
@@ -75,6 +76,9 @@ is needed.
 - Comments: only where the *why* is non-obvious. Keep code compact.
 - Secrets: never commit secrets. Use environment variables (`.env` is gitignored).
 - `JWT_SECRET` (32+ chars) is required by the backend. `scripts/dev-backend.sh` generates one per run if unset.
+- `TMDB_API_TOKEN` (TMDB "API Read Access Token") is optional: without it search/import answer 503. Put it in the
+  gitignored `.env` (template: `.env.example`); `scripts/dev-backend.sh` loads `.env`.
+- External APIs: call them outside `@Transactional`; tests use a fake HTTP server (`FakeTmdb`), never the real API.
 
 ## Commands
 
@@ -109,7 +113,7 @@ cd mobile && flutter run -d windows           # Windows desktop; API defaults to
 cd mobile && flutter run -d linux --dart-define=API_BASE_URL=http://localhost:8081   # WSL only
 ```
 
-Migrations: `backend/src/main/resources/db/migration/` (V1-V5). Never edit an applied one; add V6+.
+Migrations: `backend/src/main/resources/db/migration/` (V1-V6). Never edit an applied one; add V7+.
 Dev sample data: `db/dev/R__dev_seed.sql`, loaded only with the `dev` profile.
 
 Not yet available: Dockerfiles (M11), Android emulator setup (the Windows desktop app is the dev target).

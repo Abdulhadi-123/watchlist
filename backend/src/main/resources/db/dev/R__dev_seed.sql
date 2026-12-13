@@ -5,7 +5,7 @@ INSERT INTO titles (kind, name, overview, release_date, external_id) VALUES
     ('SHOW',  'Breaking Bad', 'A chemistry teacher turns to making methamphetamine.', '2008-01-20', '1396'),
     ('SHOW',  'Severance',    'Office workers have their memories surgically divided.', '2022-02-18', '95396'),
     ('MOVIE', 'Inception',    'A thief enters dreams to steal secrets.', '2010-07-16', '27205')
-ON CONFLICT (external_id) DO NOTHING;
+ON CONFLICT (kind, external_id) DO NOTHING;
 
 INSERT INTO seasons (title_id, season_number, name)
 SELECT t.id, s.season_number, s.name
@@ -14,7 +14,7 @@ JOIN (VALUES
     ('1396',  1, 'Season 1'),
     ('1396',  2, 'Season 2'),
     ('95396', 1, 'Season 1')
-) AS s (external_id, season_number, name) ON s.external_id = t.external_id
+) AS s (external_id, season_number, name) ON s.external_id = t.external_id AND t.kind = 'SHOW'
 ON CONFLICT (title_id, season_number) DO NOTHING;
 
 INSERT INTO episodes (season_id, episode_number, name, air_date, runtime_minutes)

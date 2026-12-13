@@ -19,6 +19,14 @@ export PORT=8081
 export SPRING_PROFILES_ACTIVE=dev
 # A fresh random secret per run unless you set one. Access tokens from a previous run become invalid, which is fine for dev.
 export JWT_SECRET="${JWT_SECRET:-$(openssl rand -base64 48)}"
+# Local secrets such as TMDB_API_TOKEN live in the gitignored .env (see .env.example). Empty entries are skipped,
+# so a copied template with "PORT=" does not override the values above.
+if [ -f "$ROOT/.env" ]; then
+  while IFS="=" read -r key value; do
+    case "$key" in "" | "#"*) continue ;; esac
+    if [ -n "$value" ]; then export "$key=$value"; fi
+  done < <(tr -d '\r' < "$ROOT/.env")
+fi
 
 if curl -s -o /dev/null "localhost:$PORT/actuator/health"; then
   echo "Port $PORT is already serving requests. Stop the other process first." >&2

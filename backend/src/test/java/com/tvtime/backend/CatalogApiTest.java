@@ -104,6 +104,14 @@ class CatalogApiTest {
 		assertStatus(() -> anonymous.get().uri("/api/v1/titles/1").retrieve().body(String.class), 401);
 	}
 
+	@Test
+	void discoverWithoutTmdbTokenIsServiceUnavailable() {
+		// The default test config has no TMDB_API_TOKEN: the feature is off, not broken.
+		assertThatThrownBy(() -> client.get().uri("/api/v1/discover/search?query=x").retrieve().toBodilessEntity())
+				.isInstanceOfSatisfying(org.springframework.web.client.HttpServerErrorException.class,
+						e -> assertThat(e.getStatusCode().value()).isEqualTo(503));
+	}
+
 	private long idOf(String name) {
 		List<TitleResponse> titles = client.get().uri("/api/v1/titles").retrieve().body(new ParameterizedTypeReference<>() {
 		});

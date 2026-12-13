@@ -6,7 +6,7 @@ import '../../domain/library/library_entry.dart';
 import '../../domain/library/library_repository.dart';
 import '../../domain/library/watch_status.dart';
 import '../../domain/title/catalog_exception.dart';
-import '../../domain/title/media_title.dart';
+import '../title/title_json.dart';
 import 'watch_status_codec.dart';
 
 class HttpLibraryRepository implements LibraryRepository {
@@ -21,12 +21,7 @@ class HttpLibraryRepository implements LibraryRepository {
     return (jsonDecode(response.body) as List<dynamic>)
         .map((e) => e as Map<String, dynamic>)
         .map((e) => LibraryEntry(
-              title: MediaTitle(
-                id: e['titleId'] as int,
-                kind: e['kind'] == 'MOVIE' ? TitleKind.movie : TitleKind.show,
-                name: e['name'] as String,
-                releaseDate: e['releaseDate'] == null ? null : DateTime.parse(e['releaseDate'] as String),
-              ),
+              title: titleFromJson(e, idKey: 'titleId'),
               status: watchStatusFromJson(e['status'])!,
               watchedEpisodes: e['watchedEpisodes'] as int,
               totalEpisodes: e['totalEpisodes'] as int,

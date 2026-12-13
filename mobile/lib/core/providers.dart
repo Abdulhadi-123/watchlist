@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
 import '../data/auth/authorized_http_client.dart';
+import '../data/discover/http_discover_repository.dart';
 import '../data/auth/http_auth_repository.dart';
 import '../data/auth/memory_session_store.dart';
 import '../data/auth/secure_session_store.dart';
@@ -11,6 +12,8 @@ import '../data/library/http_library_repository.dart';
 import '../data/title/http_title_repository.dart';
 import '../domain/auth/auth_repository.dart';
 import '../domain/auth/session_store.dart';
+import '../domain/discover/discover_repository.dart';
+import '../domain/discover/discover_result.dart';
 import '../domain/health/health_repository.dart';
 import '../domain/library/library_entry.dart';
 import '../domain/library/library_repository.dart';
@@ -19,6 +22,7 @@ import '../domain/title/media_title.dart';
 import '../domain/title/title_detail.dart';
 import '../domain/title/title_repository.dart';
 import 'auth/session_controller.dart';
+import 'discover/search_query_controller.dart';
 import 'library/episodes_controller.dart';
 import 'library/title_detail_controller.dart';
 import 'config/app_config.dart';
@@ -100,4 +104,28 @@ final libraryRepositoryProvider = Provider<LibraryRepository>(
 
 final libraryProvider = FutureProvider.autoDispose<List<LibraryEntry>>(
   (ref) => ref.watch(libraryRepositoryProvider).fetchLibrary(),
+);
+
+final discoverRepositoryProvider = Provider<DiscoverRepository>(
+  (ref) => HttpDiscoverRepository(
+    baseUrl: AppConfig.apiBaseUrl,
+    client: ref.watch(authorizedClientProvider),
+  ),
+);
+
+/// The debounced search text (see SearchQueryController).
+final searchQueryProvider = NotifierProvider<SearchQueryController, String>(SearchQueryController.new);
+
+/// Rebuilds whenever the debounced query changes. Riverpod only accepts the result of the latest build: if an older,
+/// slower search finishes afterwards, its result is dropped, so stale results never replace newer ones.
+/// No retry: a failed search should show its error, and the user's next keystroke tries again anyway.
+final discoverResultsProvider = FutureProvider.autoDispose<List<DiscoverResult>>(
+  (ref) async {
+    final query = ref.watch(searchQueryProvider);
+    if (query.length < 2) {
+      return const [];
+    }
+    return ref.watch(discoverRepositoryProvider).search(query);
+  },
+  retry: (_, _) => null,
 );

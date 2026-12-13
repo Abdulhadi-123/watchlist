@@ -3,10 +3,11 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../../domain/title/catalog_exception.dart';
-import '../../domain/title/media_title.dart';
 import '../../domain/title/title_detail.dart';
+import '../../domain/title/media_title.dart';
 import '../../domain/title/title_repository.dart';
 import '../library/watch_status_codec.dart';
+import 'title_json.dart';
 
 class HttpTitleRepository implements TitleRepository {
   HttpTitleRepository({required this.baseUrl, required this.client});
@@ -17,7 +18,7 @@ class HttpTitleRepository implements TitleRepository {
   @override
   Future<List<MediaTitle>> fetchTitles() async {
     final list = await _getJson('/api/v1/titles') as List<dynamic>;
-    return list.map((json) => _titleFromJson(json as Map<String, dynamic>)).toList();
+    return list.map((json) => titleFromJson(json as Map<String, dynamic>)).toList();
   }
 
   @override
@@ -33,7 +34,7 @@ class HttpTitleRepository implements TitleRepository {
             ))
         .toList();
     return TitleDetail(
-      title: _titleFromJson(json),
+      title: titleFromJson(json),
       seasons: seasons,
       libraryStatus: watchStatusFromJson(json['libraryStatus']),
     );
@@ -48,7 +49,7 @@ class HttpTitleRepository implements TitleRepository {
               id: e['id'] as int,
               episodeNumber: e['episodeNumber'] as int,
               name: e['name'] as String,
-              airDate: _date(e['airDate']),
+              airDate: parseDate(e['airDate']),
               runtimeMinutes: e['runtimeMinutes'] as int?,
               watched: e['watched'] as bool? ?? false,
             ))
@@ -74,16 +75,4 @@ class HttpTitleRepository implements TitleRepository {
       return null;
     }
   }
-
-  // Mapping lives in the data layer: the wire format (SHOW, 2008-01-20) is
-  // translated into domain types here and nowhere else.
-  MediaTitle _titleFromJson(Map<String, dynamic> json) => MediaTitle(
-        id: json['id'] as int,
-        kind: json['kind'] == 'MOVIE' ? TitleKind.movie : TitleKind.show,
-        name: json['name'] as String,
-        overview: json['overview'] as String?,
-        releaseDate: _date(json['releaseDate']),
-      );
-
-  DateTime? _date(Object? value) => value == null ? null : DateTime.parse(value as String);
 }

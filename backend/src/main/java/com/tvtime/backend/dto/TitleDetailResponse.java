@@ -3,6 +3,7 @@ package com.tvtime.backend.dto;
 import com.tvtime.backend.domain.Title;
 import com.tvtime.backend.domain.TitleKind;
 import com.tvtime.backend.domain.WatchStatus;
+import com.tvtime.backend.tmdb.TmdbImages;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -14,13 +15,14 @@ public record TitleDetailResponse(
 		String name,
 		String overview,
 		LocalDate releaseDate,
+		String posterUrl,
 		List<SeasonSummaryResponse> seasons,
 		WatchStatus libraryStatus
 ) {
 
 	public static TitleDetailResponse from(Title title, List<SeasonSummaryResponse> seasons, WatchStatus libraryStatus) {
 		return new TitleDetailResponse(title.getId(), title.getKind(), title.getName(), title.getOverview(),
-				title.getReleaseDate(), seasons, libraryStatus);
+				title.getReleaseDate(), TmdbImages.posterUrl(title.getPosterPath()), seasons, libraryStatus);
 	}
 
 }

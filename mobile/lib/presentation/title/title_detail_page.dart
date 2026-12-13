@@ -6,6 +6,8 @@ import '../../domain/library/watch_status.dart';
 import '../../domain/title/catalog_exception.dart';
 import '../../domain/title/media_title.dart';
 import '../../domain/title/title_detail.dart';
+import '../common/poster.dart';
+import '../common/tmdb_attribution.dart';
 import '../library/tracking_feedback.dart';
 import 'season_episodes_page.dart';
 
@@ -50,6 +52,10 @@ class _DetailBody extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (title.posterUrl != null) ...[
+          Center(child: Poster(url: title.posterUrl, width: 160)),
+          const SizedBox(height: 16),
+        ],
         Text(year == null ? (isMovie ? 'Movie' : 'Show') : '${isMovie ? 'Movie' : 'Show'} · $year',
             style: textTheme.labelLarge),
         if (title.overview != null) ...[
@@ -109,6 +115,7 @@ class _DetailBody extends ConsumerWidget {
               )),
             ),
         ],
+        if (title.posterUrl != null) const TmdbAttribution(),
       ],
     );
   }

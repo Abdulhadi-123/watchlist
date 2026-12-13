@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/providers.dart';
 import '../../domain/library/library_entry.dart';
 import '../../domain/library/watch_status.dart';
+import '../common/poster.dart';
 import '../title/title_detail_page.dart';
 
 class LibraryPage extends ConsumerStatefulWidget {
@@ -86,6 +87,7 @@ class _LibraryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final progress = entry.progress;
     return ListTile(
+      leading: Poster(url: entry.title.posterUrl),
       title: Text(entry.title.name),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

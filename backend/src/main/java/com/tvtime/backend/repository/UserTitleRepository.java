@@ -26,7 +26,7 @@ public interface UserTitleRepository extends JpaRepository<UserTitle, UserTitleI
 
 	// Progress is derived at read time from episode_watches, never stored, so it cannot go stale.
 	@Query("""
-			select new com.tvtime.backend.dto.LibraryEntryResponse(t.id, t.kind, t.name, t.releaseDate, ut.status, ut.addedAt,
+			select new com.tvtime.backend.dto.LibraryEntryResponse(t.id, t.kind, t.name, t.releaseDate, t.posterPath, ut.status, ut.addedAt,
 				(select count(w) from EpisodeWatch w where w.id.userId = :userId and w.episode.season.title = t),
 				(select count(e) from Episode e where e.season.title = t))
 			from UserTitle ut join ut.title t
