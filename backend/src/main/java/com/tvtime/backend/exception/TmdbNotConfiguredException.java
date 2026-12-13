@@ -4,7 +4,7 @@ package com.tvtime.backend.exception;
 public class TmdbNotConfiguredException extends RuntimeException {
 
 	public TmdbNotConfiguredException() {
-		super("TMDB is not configured on this server (TMDB_API_TOKEN is missing)");
+		super("TMDB is not configured on this server (set TMDB_API_TOKEN or TMDB_API_KEY)");
 	}
 
 }

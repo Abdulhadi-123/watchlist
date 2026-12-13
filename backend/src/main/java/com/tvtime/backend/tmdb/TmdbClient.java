@@ -8,15 +8,19 @@ import com.tvtime.backend.exception.TmdbRateLimitedException;
 import com.tvtime.backend.exception.TmdbUnavailableException;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpRequest;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.http.client.support.HttpRequestWrapper;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.util.UriComponentsBuilder;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.net.URI;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -46,12 +50,18 @@ public class TmdbClient {
 		SimpleClientHttpRequestFactory requests = new SimpleClientHttpRequestFactory();
 		requests.setConnectTimeout(properties.connectTimeout());
 		requests.setReadTimeout(properties.readTimeout());
-		this.http = RestClient.builder()
+		RestClient.Builder builder = RestClient.builder()
 				.baseUrl(properties.baseUrl())
 				.requestFactory(requests)
-				.defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + properties.apiToken())
-				.defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
-				.build();
+				.defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE);
+		String credential = properties.apiToken();
+		if (properties.usesReadAccessToken()) {
+			builder.defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + credential);
+		} else if (properties.isConfigured()) {
+			// A v3 API key travels as ?api_key=..., added to every request by an interceptor.
+			builder.requestInterceptor((request, body, execution) -> execution.execute(withApiKey(request, credential), body));
+		}
+		this.http = builder.build();
 	}
 
 	public boolean isConfigured() {
@@ -130,6 +140,15 @@ public class TmdbClient {
 			// Connection refused, DNS failure or timeout.
 			throw new TmdbUnavailableException("TMDB could not be reached");
 		}
+	}
+
+	private static HttpRequest withApiKey(HttpRequest request, String apiKey) {
+		return new HttpRequestWrapper(request) {
+			@Override
+			public URI getURI() {
+				return UriComponentsBuilder.fromUri(super.getURI()).queryParam("api_key", apiKey).build(true).toUri();
+			}
+		};
 	}
 
 	private static Duration retryAfter(HttpHeaders headers) {

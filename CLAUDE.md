@@ -76,7 +76,7 @@ is needed.
 - Comments: only where the *why* is non-obvious. Keep code compact.
 - Secrets: never commit secrets. Use environment variables (`.env` is gitignored).
 - `JWT_SECRET` (32+ chars) is required by the backend. `scripts/dev-backend.sh` generates one per run if unset.
-- `TMDB_API_TOKEN` (TMDB "API Read Access Token") is optional: without it search/import answer 503. Put it in the
+- `TMDB_API_TOKEN` (TMDB "API Read Access Token") or `TMDB_API_KEY` (v3 key) is optional: without it search/import answer 503. Put it in the
   gitignored `.env` (template: `.env.example`); `scripts/dev-backend.sh` loads `.env`.
 - External APIs: call them outside `@Transactional`; tests use a fake HTTP server (`FakeTmdb`), never the real API.
 

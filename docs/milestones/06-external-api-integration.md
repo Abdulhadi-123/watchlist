@@ -21,8 +21,8 @@ Titles, title details and library entries now include `posterUrl` (a full image 
 
 ## Setup
 
-1. Create a free account at themoviedb.org → Settings → API → copy the **API Read Access Token**.
-2. Copy `.env.example` to `.env` in the repo root and set `TMDB_API_TOKEN=...`. `.env` is gitignored.
+1. Create a free account at themoviedb.org → Settings → API → copy the **API Read Access Token** (or the shorter v3 **API Key**; either works).
+2. Copy `.env.example` to `.env` in the repo root and set `TMDB_API_TOKEN=...` (or `TMDB_API_KEY=...` for the v3 key). `.env` is gitignored.
 3. `scripts/dev-backend.sh` loads `.env`. On the first start with a token, the popular titles import runs in
    the background (about 40 titles; shows take two TMDB requests each).
 
@@ -45,7 +45,7 @@ per waiting request until the server runs out of threads: one slow dependency wo
 ### 3. Configuration and secrets
 
 `config/TmdbProperties` binds `app.tmdb.*` (base URL, token, timeouts, job settings) the same way
-`JwtProperties` does. The token comes from the `TMDB_API_TOKEN` environment variable and is never committed.
+`JwtProperties` does. The credential comes from `TMDB_API_TOKEN` (or `TMDB_API_KEY`). A read access token is a JWT and goes in a Bearer header; a v3 key has no dots and is added as `?api_key=` by a `RestClient` request interceptor. It and is never committed.
 Unlike `JWT_SECRET` it is optional: a missing token turns the feature off (503) instead of failing startup,
 so tests and new machines work without one.
 

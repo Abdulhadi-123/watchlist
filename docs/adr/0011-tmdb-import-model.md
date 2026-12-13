@@ -41,7 +41,7 @@ imported, so finishing the regular seasons can reach Completed (ADR-0010).
 
 | TMDB situation | Our answer |
 |---|---|
-| no `TMDB_API_TOKEN` configured | 503 "TMDB is not configured" |
+| no `TMDB_API_TOKEN` or `TMDB_API_KEY` configured | 503 "TMDB is not configured" |
 | 429 Too Many Requests | wait `Retry-After` (max 5 s) and retry once; second 429 → 503 + `Retry-After` |
 | 404 for an id | 404 "That title does not exist on TMDB" |
 | other error, timeout, connection refused | 502 Bad Gateway |

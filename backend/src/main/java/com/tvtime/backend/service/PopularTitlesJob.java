@@ -58,7 +58,7 @@ public class PopularTitlesJob {
 	/** Returns how many titles were imported or refreshed. */
 	public int importPopular() {
 		if (!tmdb.isConfigured()) {
-			log.info("TMDB_API_TOKEN not set; skipping popular titles import");
+			log.info("No TMDB credential (TMDB_API_TOKEN or TMDB_API_KEY); skipping popular titles import");
 			return 0;
 		}
 		int imported = 0;
