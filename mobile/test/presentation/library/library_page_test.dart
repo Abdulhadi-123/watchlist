@@ -7,6 +7,7 @@ import 'package:tv_time_mobile/domain/library/library_entry.dart';
 import 'package:tv_time_mobile/domain/library/library_repository.dart';
 import 'package:tv_time_mobile/domain/library/watch_status.dart';
 import 'package:tv_time_mobile/domain/title/media_title.dart';
+import 'package:tv_time_mobile/presentation/common/poster_card.dart';
 import 'package:tv_time_mobile/presentation/library/library_page.dart';
 
 class MockLibraryRepository extends Mock implements LibraryRepository {}
@@ -40,7 +41,8 @@ void main() {
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
 
-    expect(find.text('Watching · 3/5 episodes'), findsOneWidget);
+    expect(find.text('3/5 episodes'), findsOneWidget);
+    expect(find.descendant(of: find.byType(PosterCard), matching: find.text('Watching')), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
     expect(find.text('Inception'), findsOneWidget);
 

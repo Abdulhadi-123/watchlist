@@ -56,3 +56,5 @@ What becomes easier, what becomes harder, and what we accept as a trade-off.
 | 0009 | Read-only catalog API until TMDB import | Accepted |
 | 0010 | Watch status changes automatically from episode progress | Accepted |
 | 0011 | Catalog is filled from TMDB by idempotent imports | Accepted |
+| 0012 | Catalog search with offset pages, trigram matching and normalized genres | Accepted |
+| 0013 | Dark-only design system on ThemeData and a ThemeExtension | Accepted |

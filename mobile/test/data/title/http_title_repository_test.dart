@@ -79,7 +79,7 @@ void main() {
       final client = MockClient((request) async {
         expect(request.url.toString(), 'http://test/api/v1/titles/1');
         return http.Response(
-          '{"id":1,"kind":"SHOW","name":"Breaking Bad","overview":"Chemistry","releaseDate":"2008-01-20","genres":["Crime","Drama"],'
+          '{"id":1,"kind":"SHOW","name":"Breaking Bad","overview":"Chemistry","releaseDate":"2008-01-20","backdropUrl":"https://img/wide.jpg","genres":["Crime","Drama"],'
           '"seasons":[{"seasonNumber":1,"name":"Season 1","episodeCount":3},'
           '{"seasonNumber":2,"name":null,"episodeCount":2}]}',
           200,
@@ -91,6 +91,7 @@ void main() {
 
       expect(detail.title.name, 'Breaking Bad');
       expect(detail.genres, ['Crime', 'Drama']);
+      expect(detail.backdropUrl, 'https://img/wide.jpg');
       expect(detail.seasons, hasLength(2));
       expect(detail.seasons[0].episodeCount, 3);
       expect(detail.seasons[1].displayName, 'Season 2');

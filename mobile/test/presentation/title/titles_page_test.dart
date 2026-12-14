@@ -53,6 +53,9 @@ void main() {
     when(() => repo.fetchTitles(any(), page: any(named: 'page'))).thenThrow(Exception('offline'));
 
     await tester.pumpWidget(app());
+    // Riverpod retries failed providers for a while before reporting the error; skeletons do not animate, so
+    // pumpAndSettle alone would stop during the retries.
+    await tester.pump(const Duration(minutes: 1));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Could not load titles'), findsOneWidget);

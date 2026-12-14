@@ -54,7 +54,7 @@ public class CatalogImportService {
 
 	private static ImportedTitle fromMovie(TmdbModels.Movie movie) {
 		return new ImportedTitle(TitleKind.MOVIE, String.valueOf(movie.id()), titleName(movie.title()), movie.overview(),
-				TmdbModels.date(movie.releaseDate()), movie.posterPath(), genres(movie.genres()), List.of());
+				TmdbModels.date(movie.releaseDate()), movie.posterPath(), movie.backdropPath(), genres(movie.genres()), List.of());
 	}
 
 	private ImportedTitle fromShow(TmdbModels.Show show) {
@@ -67,7 +67,7 @@ public class CatalogImportService {
 				.map(CatalogImportService::season)
 				.toList();
 		return new ImportedTitle(TitleKind.SHOW, String.valueOf(show.id()), titleName(show.name()), show.overview(),
-				TmdbModels.date(show.firstAirDate()), show.posterPath(), genres(show.genres()), seasons);
+				TmdbModels.date(show.firstAirDate()), show.posterPath(), show.backdropPath(), genres(show.genres()), seasons);
 	}
 
 	private static ImportedTitle.Season season(TmdbModels.Season season) {

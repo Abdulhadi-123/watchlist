@@ -24,15 +24,16 @@ public class CatalogImportRepository {
 	}
 
 	public long upsertTitle(TitleKind kind, String externalId, String name, String overview, LocalDate releaseDate,
-			String posterPath) {
+			String posterPath, String backdropPath) {
 		return jdbc.sql("""
-						insert into titles (kind, external_id, name, overview, release_date, poster_path, last_synced_at)
-						values (:kind, :externalId, :name, :overview, :releaseDate, :posterPath, now())
+						insert into titles (kind, external_id, name, overview, release_date, poster_path, backdrop_path, last_synced_at)
+						values (:kind, :externalId, :name, :overview, :releaseDate, :posterPath, :backdropPath, now())
 						on conflict (kind, external_id) do update set
 						    name = excluded.name,
 						    overview = excluded.overview,
 						    release_date = excluded.release_date,
 						    poster_path = excluded.poster_path,
+						    backdrop_path = excluded.backdrop_path,
 						    last_synced_at = excluded.last_synced_at
 						returning id""")
 				.param("kind", kind.name())
@@ -41,6 +42,7 @@ public class CatalogImportRepository {
 				.param("overview", overview)
 				.param("releaseDate", releaseDate)
 				.param("posterPath", posterPath)
+				.param("backdropPath", backdropPath)
 				.query(Long.class)
 				.single();
 	}

@@ -28,7 +28,8 @@ a learning vehicle for a Flutter developer learning Spring Boot. Explain the
 - Auth: JWT access tokens (15 min) + rotated refresh tokens stored as hashes (ADR-0006)
 - External data: TMDB API (from M6, ADR-0011): RestClient in `tmdb/`, Caffeine cache, daily popular import
 - Catalog search (M7, ADR-0012): offset pages capped at 50, pg_trgm typo-tolerant search, genres via `genres`/`title_genres`
-- Containers: Docker (from M11)
+- UI (M8, ADR-0013): dark-only theme in `mobile/lib/presentation/theme/` (tokens in `app_tokens.dart`, `buildAppTheme()`, `TvColors` ThemeExtension via `context.tvColors`); shared widgets (`PosterCard`, `StatusBadge`, `MessageView`...) in `presentation/common/`. No color literals or magic paddings in screens. Title details return `backdropUrl` (TMDB w1280), filled on import.
+- Containers: Docker (from M12)
 
 ## Folder structure
 
@@ -110,18 +111,19 @@ curl localhost:8081/actuator/health           # expect {"status":"UP"}
 cd mobile && flutter pub get
 cd mobile && flutter analyze
 cd mobile && flutter test                    # if it fails to delete build/native_assets (OneDrive lock): rm -rf build
+cd mobile && flutter test --update-goldens test/presentation/goldens   # regenerate golden PNGs after an intended visual change (generate on Windows)
 cd mobile && flutter run -d windows           # Windows desktop; API defaults to http://localhost:8081
 # Windows build fails with "file INSTALL cannot find build/native_assets/windows": mkdir -p mobile/build/native_assets/windows
 cd mobile && flutter run -d linux --dart-define=API_BASE_URL=http://localhost:8081   # WSL only
 ```
 
-Migrations: `backend/src/main/resources/db/migration/` (V1-V7). Never edit an applied one; add V8+.
+Migrations: `backend/src/main/resources/db/migration/` (V1-V8). Never edit an applied one; add V9+.
 Dev sample data: `db/dev/R__dev_seed.sql`, loaded only with the `dev` profile.
 
-Not yet available: Dockerfiles (M11), Android emulator setup (the Windows desktop app is the dev target).
+Not yet available: Dockerfiles (M12), Android emulator setup (the Windows desktop app is the dev target).
 
-Planned after M7: a generic "Import from other apps" milestone (one import pipeline, one adapter per
-source app such as Letterboxd, TV Time, Trakt, IMDb). See `docs/milestones/05-watch-tracking.md`.
+Milestone order after M8 (UI design): M9 notifications, then a generic "Import from other apps" milestone (one import pipeline, one adapter per
+source app such as Letterboxd, TV Time, Trakt, IMDb), M10 social, M11 testing, M12 deployment. See `docs/milestones/05-watch-tracking.md`.
 
 ## Decisions log
 

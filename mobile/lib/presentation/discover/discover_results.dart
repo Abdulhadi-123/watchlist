@@ -4,12 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/providers.dart';
 import '../../domain/discover/discover_result.dart';
 import '../../domain/title/media_title.dart';
-import '../common/poster.dart';
+import '../common/poster_card.dart';
+import '../common/state_views.dart';
 import '../common/tmdb_attribution.dart';
+import '../theme/app_tokens.dart';
 import '../title/title_detail_page.dart';
 
-/// TMDB search results, as a non-scrolling section of the Browse list. Tapping a result imports it (if needed) and
-/// opens the usual title page.
+/// TMDB search results, as a non-scrolling poster grid inside the Browse list. Tapping a result imports it (if
+/// needed) and opens the usual title page.
 class DiscoverResults extends ConsumerStatefulWidget {
   const DiscoverResults({super.key});
 
@@ -18,7 +20,7 @@ class DiscoverResults extends ConsumerStatefulWidget {
 }
 
 class _DiscoverResultsState extends ConsumerState<DiscoverResults> {
-  // Results being imported right now; their tiles show a spinner and ignore taps.
+  // Results being imported right now; their cards show a spinner and ignore taps.
   final Set<String> _importing = {};
 
   @override
@@ -28,37 +30,38 @@ class _DiscoverResultsState extends ConsumerState<DiscoverResults> {
     return results.when(
       data: (items) {
         if (items.isEmpty) {
-          return _message(query.length < 2 ? 'Keep typing to search TMDB' : 'No results for "$query"');
+          return MessageView(
+            icon: Icons.travel_explore,
+            message: query.length < 2 ? 'Keep typing to search TMDB' : 'No results for "$query"',
+          );
         }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final result in items) _tile(result),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: PosterWrap(children: [for (final item in items) _card(item)]),
+            ),
             const TmdbAttribution(),
           ],
         );
       },
       loading: () => const Padding(
-        padding: EdgeInsets.all(16),
+        padding: EdgeInsets.all(AppSpacing.lg),
         child: Center(child: CircularProgressIndicator()),
       ),
-      error: (error, _) => _message('Search failed: $error'),
+      error: (error, _) => MessageView(icon: Icons.cloud_off, message: 'Search failed: $error'),
     );
   }
 
-  Widget _message(String text) => Padding(padding: const EdgeInsets.all(16), child: Center(child: Text(text)));
-
-  Widget _tile(DiscoverResult result) {
-    final importing = _importing.contains(result.key);
+  Widget _card(DiscoverResult result) {
     final year = result.releaseDate?.year;
-    return ListTile(
-      leading: Poster(url: result.posterUrl),
-      title: Text(result.name),
-      subtitle: Text([result.kind.label, ?year?.toString(), if (result.imported) 'In catalog'].join(' · ')),
-      trailing: importing
-          ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))
-          : Icon(result.imported ? Icons.chevron_right : Icons.add_circle_outline),
-      enabled: !importing,
+    return PosterCard(
+      title: result.name,
+      subtitle: [result.kind.label, ?year?.toString(), if (result.imported) 'In catalog'].join(' · '),
+      posterUrl: result.posterUrl,
+      busy: _importing.contains(result.key),
+      badge: result.imported ? null : const _AddBadge(),
       onTap: () => _open(result),
     );
   }
@@ -94,5 +97,21 @@ class _DiscoverResultsState extends ConsumerState<DiscoverResults> {
         setState(() => _importing.remove(result.key));
       }
     }
+  }
+}
+
+/// Marks TMDB results that are not in our catalog yet: tapping adds them.
+class _AddBadge extends StatelessWidget {
+  const _AddBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return const DecoratedBox(
+      decoration: BoxDecoration(color: AppColors.accent, shape: BoxShape.circle),
+      child: Padding(
+        padding: EdgeInsets.all(AppSpacing.xs),
+        child: Icon(Icons.add, size: 16, color: AppColors.onAccent),
+      ),
+    );
   }
 }

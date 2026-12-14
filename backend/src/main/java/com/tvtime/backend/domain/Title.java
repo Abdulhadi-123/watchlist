@@ -45,6 +45,9 @@ public class Title {
 	@Column(length = 100)
 	private String posterPath;
 
+	@Column(length = 100)
+	private String backdropPath;
+
 	private Instant lastSyncedAt;
 
 	@CreationTimestamp
@@ -89,6 +92,10 @@ public class Title {
 
 	public String getPosterPath() {
 		return posterPath;
+	}
+
+	public String getBackdropPath() {
+		return backdropPath;
 	}
 
 	public Instant getLastSyncedAt() {

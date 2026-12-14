@@ -66,6 +66,7 @@ public final class TmdbModels {
 			String overview,
 			@JsonProperty("release_date") String releaseDate,
 			@JsonProperty("poster_path") String posterPath,
+			@JsonProperty("backdrop_path") String backdropPath,
 			List<Genre> genres
 	) {
 	}
@@ -77,6 +78,7 @@ public final class TmdbModels {
 			String overview,
 			@JsonProperty("first_air_date") String firstAirDate,
 			@JsonProperty("poster_path") String posterPath,
+			@JsonProperty("backdrop_path") String backdropPath,
 			List<Genre> genres,
 			List<SeasonSummary> seasons
 	) {

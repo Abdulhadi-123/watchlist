@@ -21,7 +21,7 @@ class CatalogWriter {
 	@Transactional
 	long save(ImportedTitle title) {
 		long titleId = catalog.upsertTitle(title.kind(), title.externalId(), title.name(), title.overview(),
-				title.releaseDate(), title.posterPath());
+				title.releaseDate(), title.posterPath(), title.backdropPath());
 		catalog.replaceGenres(titleId, title.genres());
 		for (ImportedTitle.Season season : title.seasons()) {
 			long seasonId = catalog.upsertSeason(titleId, season.number(), season.name());

@@ -16,6 +16,7 @@ public record TitleDetailResponse(
 		String overview,
 		LocalDate releaseDate,
 		String posterUrl,
+		String backdropUrl,
 		List<String> genres,
 		List<SeasonSummaryResponse> seasons,
 		WatchStatus libraryStatus
@@ -24,7 +25,8 @@ public record TitleDetailResponse(
 	public static TitleDetailResponse from(Title title, List<String> genres, List<SeasonSummaryResponse> seasons,
 			WatchStatus libraryStatus) {
 		return new TitleDetailResponse(title.getId(), title.getKind(), title.getName(), title.getOverview(),
-				title.getReleaseDate(), TmdbImages.posterUrl(title.getPosterPath()), genres, seasons, libraryStatus);
+				title.getReleaseDate(), TmdbImages.posterUrl(title.getPosterPath()),
+				TmdbImages.backdropUrl(title.getBackdropPath()), genres, seasons, libraryStatus);
 	}
 
 }

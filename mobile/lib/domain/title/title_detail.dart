@@ -29,9 +29,18 @@ class SeasonSummary {
 /// A title plus its genres and seasons. Movies always have an empty [seasons] list.
 /// [libraryStatus] is null when the title is not in the user's library.
 class TitleDetail {
-  const TitleDetail({required this.title, this.genres = const [], required this.seasons, this.libraryStatus});
+  const TitleDetail({
+    required this.title,
+    this.genres = const [],
+    required this.seasons,
+    this.libraryStatus,
+    this.backdropUrl,
+  });
 
   final MediaTitle title;
+
+  /// Wide banner image (TMDB), or null when the title has none.
+  final String? backdropUrl;
   final List<String> genres;
   final List<SeasonSummary> seasons;
   final WatchStatus? libraryStatus;
@@ -40,7 +49,13 @@ class TitleDetail {
 
   // Status is passed explicitly (not `status ?? this.libraryStatus`) because null is a meaningful value.
   TitleDetail copyWith({List<SeasonSummary>? seasons, required WatchStatus? libraryStatus}) =>
-      TitleDetail(title: title, genres: genres, seasons: seasons ?? this.seasons, libraryStatus: libraryStatus);
+      TitleDetail(
+        title: title,
+        genres: genres,
+        seasons: seasons ?? this.seasons,
+        libraryStatus: libraryStatus,
+        backdropUrl: backdropUrl,
+      );
 }
 
 class Episode {

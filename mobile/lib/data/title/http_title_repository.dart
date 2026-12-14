@@ -61,6 +61,7 @@ class HttpTitleRepository implements TitleRepository {
       genres: (json['genres'] as List<dynamic>? ?? const []).cast<String>(),
       seasons: seasons,
       libraryStatus: watchStatusFromJson(json['libraryStatus']),
+      backdropUrl: json['backdropUrl'] as String?,
     );
   }
 

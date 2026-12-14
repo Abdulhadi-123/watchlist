@@ -119,6 +119,7 @@ class TmdbApiTest {
 		assertThat(detail.seasons()).extracting(SeasonSummaryResponse::episodeCount).containsExactly(2L, 1L);
 		assertThat(detail.seasons().get(1).name()).isEqualTo("Season 2");
 		assertThat(detail.genres()).containsExactly("Comedy", "Drama");
+		assertThat(detail.backdropUrl()).isEqualTo("https://image.tmdb.org/t/p/w1280/wide-500-1.jpg");
 		// One request for the show, one for all its seasons.
 		assertThat(tmdb.hits("/tv/500")).isEqualTo(1);
 		assertThat(tmdb.hits("/tv/500?append_to_response=season/1,season/2")).isEqualTo(1);
@@ -141,6 +142,8 @@ class TmdbApiTest {
 		assertThat(detail.seasons()).extracting(SeasonSummaryResponse::episodeCount).containsExactly(2L, 2L);
 		assertThat(detail.seasons()).extracting(SeasonSummaryResponse::watchedCount).containsExactly(2L, 0L);
 		assertThat(detail.libraryStatus()).isEqualTo(WatchStatus.WATCHING);
+		// The new import replaces the backdrop too.
+		assertThat(detail.backdropUrl()).isEqualTo("https://image.tmdb.org/t/p/w1280/wide-600-2.jpg");
 	}
 
 	@Test
@@ -223,9 +226,9 @@ class TmdbApiTest {
 	private static void stubShow(long id, String name, int season1Episodes, int season2Episodes) {
 		boolean hasSeason2 = season2Episodes > 0;
 		tmdb.json("/tv/" + id, """
-				{"id":%d,"name":"%s","overview":"About %s","first_air_date":"2020-01-01","poster_path":"/%d.jpg","genres":[{"id":18,"name":"Drama"},{"id":35,"name":"Comedy"}],
+				{"id":%d,"name":"%s","overview":"About %s","first_air_date":"2020-01-01","poster_path":"/%d.jpg","backdrop_path":"/wide-%d-%d.jpg","genres":[{"id":18,"name":"Drama"},{"id":35,"name":"Comedy"}],
 				 "seasons":[{"season_number":0},{"season_number":1}%s]}"""
-				.formatted(id, name, name, id, hasSeason2 ? ",{\"season_number\":2}" : ""));
+				.formatted(id, name, name, id, id, season2Episodes, hasSeason2 ? ",{\"season_number\":2}" : ""));
 		String season2 = hasSeason2 ? ",\"season/2\":{\"season_number\":2,\"name\":\"\",\"episodes\":" + episodes(season2Episodes) + "}" : "";
 		tmdb.json("/tv/" + id + "?append_to_response=season/1" + (hasSeason2 ? ",season/2" : ""),
 				"{\"id\":%d,\"season/1\":{\"season_number\":1,\"name\":\"Season 1\",\"episodes\":%s}%s}"

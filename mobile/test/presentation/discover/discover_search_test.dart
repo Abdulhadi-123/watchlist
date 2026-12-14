@@ -92,6 +92,8 @@ void main() {
     await tester.pumpAndSettle();
     await search(tester, 'severance');
 
+    await tester.ensureVisible(find.text('Severance'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Severance'));
     await tester.pumpAndSettle();
 
@@ -111,6 +113,8 @@ void main() {
     await tester.pumpAndSettle();
     await search(tester, 'inception');
 
+    await tester.ensureVisible(find.text('Inception'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Inception'));
     await tester.pumpAndSettle();
 

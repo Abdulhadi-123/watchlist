@@ -4,14 +4,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/catalog/catalog_controller.dart';
 import '../../core/providers.dart';
 import '../../domain/title/media_title.dart';
-import '../common/poster.dart';
+import '../common/brand_title.dart';
+import '../common/poster_card.dart';
+import '../common/section_header.dart';
+import '../common/state_views.dart';
 import '../discover/discover_results.dart';
 import '../health/health_page.dart';
+import '../theme/app_tokens.dart';
 import 'catalog_filter_bar.dart';
 import 'title_detail_page.dart';
 
-/// Browse tab: our catalog with filters and endless scrolling. While searching, catalog matches come first and TMDB
-/// results follow.
+/// Browse tab: our catalog as a poster grid with filters and endless scrolling. While searching, catalog matches
+/// come first and TMDB results follow.
 class TitlesPage extends ConsumerStatefulWidget {
   const TitlesPage({super.key});
 
@@ -40,12 +44,15 @@ class _TitlesPageState extends ConsumerState<TitlesPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('TV Time'),
+        title: const BrandTitle(),
         actions: [
           IconButton(
-            tooltip: 'Sign out',
-            icon: const Icon(Icons.logout),
-            onPressed: () => ref.read(sessionControllerProvider.notifier).signOut(),
+            tooltip: 'Reload',
+            icon: const Icon(Icons.refresh),
+            onPressed: () {
+              ref.invalidate(titlesProvider);
+              ref.invalidate(genresProvider);
+            },
           ),
           IconButton(
             tooltip: 'Backend health',
@@ -54,20 +61,24 @@ class _TitlesPageState extends ConsumerState<TitlesPage> {
               MaterialPageRoute(builder: (_) => const HealthPage()),
             ),
           ),
+          IconButton(
+            tooltip: 'Sign out',
+            icon: const Icon(Icons.logout),
+            onPressed: () => ref.read(sessionControllerProvider.notifier).signOut(),
+          ),
         ],
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.md),
             child: TextField(
               controller: _search,
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
                 hintText: 'Search your catalog and TMDB',
                 prefixIcon: const Icon(Icons.search),
-                border: const OutlineInputBorder(),
                 suffixIcon: _searching
                     ? IconButton(tooltip: 'Clear search', icon: const Icon(Icons.clear), onPressed: _clearSearch)
                     : null,
@@ -83,16 +94,6 @@ class _TitlesPageState extends ConsumerState<TitlesPage> {
           Expanded(child: _Results(searching: _searching)),
         ],
       ),
-      floatingActionButton: _searching
-          ? null
-          : FloatingActionButton(
-              tooltip: 'Reload',
-              onPressed: () {
-                ref.invalidate(titlesProvider);
-                ref.invalidate(genresProvider);
-              },
-              child: const Icon(Icons.refresh),
-            ),
     );
   }
 }
@@ -108,43 +109,48 @@ class _Results extends ConsumerWidget {
     final filtered = ref.watch(catalogFilterProvider).hasFilters;
     return CustomScrollView(
       slivers: [
-        if (searching) const _SectionHeader('In your catalog'),
-        ...catalog.when(
-          data: (list) => [
-            if (list.items.isEmpty)
-              _MessageSliver(searching
-                  ? 'No matches in your catalog'
-                  : filtered
-                      ? 'No titles match these filters'
-                      : 'No titles yet. Search above to add some.')
-            else
-              // The load-more row is the list's last item: SliverList builds items lazily, so it is only built (and
-              // only fetches the next page) once the user scrolls near the end. A SliverToBoxAdapter would build it
-              // right away and load every page in a row.
-              SliverList.builder(
-                itemCount: list.items.length + (list.hasMore ? 1 : 0),
-                itemBuilder: (context, index) =>
-                    index < list.items.length ? _TitleTile(title: list.items[index]) : _LoadMore(list: list),
-              ),
-          ],
-          loading: () => const [
-            SliverToBoxAdapter(
-              child: Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
+        if (searching) const SliverToBoxAdapter(child: SectionHeader('In your catalog')),
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
+          sliver: catalog.when(
+            data: (list) => list.items.isEmpty
+                ? SliverToBoxAdapter(
+                    child: MessageView(
+                      icon: searching || filtered ? Icons.search_off : Icons.movie_filter_outlined,
+                      message: searching
+                          ? 'No matches in your catalog'
+                          : filtered
+                              ? 'No titles match these filters'
+                              : 'No titles yet. Search above to add some.',
+                    ),
+                  )
+                // The load-more cell is the grid's last item: SliverGrid builds items lazily, so it is only built
+                // (and only fetches the next page) once the user scrolls near the end. A SliverToBoxAdapter would
+                // build it right away and load every page in a row.
+                : SliverGrid.builder(
+                    gridDelegate: PosterCard.gridDelegate,
+                    itemCount: list.items.length + (list.hasMore ? 1 : 0),
+                    itemBuilder: (context, index) =>
+                        index < list.items.length ? _TitleCard(title: list.items[index]) : _LoadMore(list: list),
+                  ),
+            loading: () => const SkeletonPosterGrid(),
+            error: (error, _) => SliverToBoxAdapter(
+              child: MessageView(icon: Icons.cloud_off, message: 'Could not load titles: $error'),
             ),
-          ],
-          error: (error, _) => [_MessageSliver('Could not load titles: $error')],
+          ),
         ),
         if (searching) ...const [
-          _SectionHeader('More from TMDB'),
+          SliverToBoxAdapter(child: SectionHeader('More from TMDB')),
           SliverToBoxAdapter(child: DiscoverResults()),
         ],
+        const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xl)),
       ],
     );
   }
 }
 
-/// The last row of the list; building it asks for the next page (endless scrolling). After a failure it shows a
-/// retry button instead.
+/// The last grid cell; building it asks for the next page (endless scrolling). After a failure it shows a retry
+/// button instead.
 class _LoadMore extends ConsumerWidget {
   const _LoadMore({required this.list});
 
@@ -154,66 +160,33 @@ class _LoadMore extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final controller = ref.read(titlesProvider.notifier);
     if (list.loadMoreError != null) {
-      return Padding(
-        padding: const EdgeInsets.all(8),
-        child: Center(
-          child: TextButton.icon(
-            onPressed: controller.loadMore,
-            icon: const Icon(Icons.refresh),
-            label: const Text('Could not load more. Retry'),
-          ),
+      return Center(
+        child: TextButton.icon(
+          onPressed: controller.loadMore,
+          icon: const Icon(Icons.refresh),
+          label: const Text('Could not load more. Retry', textAlign: TextAlign.center),
         ),
       );
     }
     if (!list.loadingMore) {
       WidgetsBinding.instance.addPostFrameCallback((_) => controller.loadMore());
     }
-    return const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()));
+    return const Center(child: CircularProgressIndicator());
   }
 }
 
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-        child: Text(text, style: Theme.of(context).textTheme.titleSmall),
-      ),
-    );
-  }
-}
-
-class _MessageSliver extends StatelessWidget {
-  const _MessageSliver(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return SliverToBoxAdapter(
-      child: Padding(padding: const EdgeInsets.all(16), child: Center(child: Text(text))),
-    );
-  }
-}
-
-class _TitleTile extends StatelessWidget {
-  const _TitleTile({required this.title});
+class _TitleCard extends StatelessWidget {
+  const _TitleCard({required this.title});
 
   final MediaTitle title;
 
   @override
   Widget build(BuildContext context) {
     final year = title.releaseDate?.year;
-    return ListTile(
-      leading: Poster(url: title.posterUrl),
-      title: Text(title.name),
-      subtitle: Text(year == null ? title.kind.label : '${title.kind.label} · $year'),
-      trailing: const Icon(Icons.chevron_right),
+    return PosterCard(
+      title: title.name,
+      subtitle: year == null ? title.kind.label : '${title.kind.label} · $year',
+      posterUrl: title.posterUrl,
       onTap: () => Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => TitleDetailPage(titleId: title.id, titleName: title.name),
       )),

@@ -4,7 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/providers.dart';
 import '../../domain/title/catalog_exception.dart';
 import '../../domain/title/title_detail.dart';
+import '../common/progress_bar.dart';
+import '../common/state_views.dart';
 import '../library/tracking_feedback.dart';
+import '../theme/app_tokens.dart';
+import '../theme/tv_colors.dart';
 
 class SeasonEpisodesPage extends ConsumerWidget {
   const SeasonEpisodesPage({
@@ -25,29 +29,69 @@ class SeasonEpisodesPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(seasonName)),
       body: episodes.when(
-        data: (items) => items.isEmpty
-            ? const Center(child: Text('No episodes yet'))
-            : ListView.builder(
-                itemCount: items.length,
-                itemBuilder: (context, index) => _EpisodeTile(
-                  episode: items[index],
-                  onWatched: (watched) =>
-                      runTracking(context, () => ref.read(provider.notifier).setWatched(items[index], watched: watched)),
-                ),
+        data: (items) {
+          if (items.isEmpty) {
+            return const MessageView(icon: Icons.tv_off_outlined, message: 'No episodes yet');
+          }
+          final watched = items.where((e) => e.watched).length;
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: AppBreakpoints.maxContentWidth),
+              child: ListView.builder(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                itemCount: items.length + 1,
+                itemBuilder: (context, index) {
+                  if (index == 0) {
+                    return _Progress(watched: watched, total: items.length);
+                  }
+                  final episode = items[index - 1];
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: _EpisodeCard(
+                      episode: episode,
+                      onWatched: (value) =>
+                          runTracking(context, () => ref.read(provider.notifier).setWatched(episode, watched: value)),
+                    ),
+                  );
+                },
               ),
+            ),
+          );
+        },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(
-          child: Text(error is CatalogNotFoundException
-              ? 'This season no longer exists'
-              : 'Could not load episodes: $error'),
+        error: (error, _) => MessageView(
+          icon: Icons.error_outline,
+          message: error is CatalogNotFoundException ? 'This season no longer exists' : 'Could not load episodes: $error',
         ),
       ),
     );
   }
 }
 
-class _EpisodeTile extends StatelessWidget {
-  const _EpisodeTile({required this.episode, required this.onWatched});
+class _Progress extends StatelessWidget {
+  const _Progress({required this.watched, required this.total});
+
+  final int watched;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('$watched/$total watched', style: Theme.of(context).textTheme.labelLarge),
+          const SizedBox(height: AppSpacing.sm),
+          ProgressBar(value: watched / total, color: watched == total ? context.tvColors.completed : null),
+        ],
+      ),
+    );
+  }
+}
+
+class _EpisodeCard extends StatelessWidget {
+  const _EpisodeCard({required this.episode, required this.onWatched});
 
   final Episode episode;
   final ValueChanged<bool> onWatched;
@@ -58,11 +102,26 @@ class _EpisodeTile extends StatelessWidget {
       if (episode.airDate != null) _isoDate(episode.airDate!),
       if (episode.runtimeMinutes != null) '${episode.runtimeMinutes} min',
     ];
-    return ListTile(
-      leading: CircleAvatar(child: Text('${episode.episodeNumber}')),
-      title: Text(episode.name),
-      subtitle: details.isEmpty ? null : Text(details.join(' · ')),
-      trailing: Checkbox(value: episode.watched, onChanged: (value) => onWatched(value ?? false)),
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      child: ListTile(
+        leading: Container(
+          width: 40,
+          height: 40,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: episode.watched ? colors.secondaryContainer : colors.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+          ),
+          child: Text(
+            '${episode.episodeNumber}',
+            style: TextStyle(fontWeight: FontWeight.w700, color: episode.watched ? colors.primary : null),
+          ),
+        ),
+        title: Text(episode.name),
+        subtitle: details.isEmpty ? null : Text(details.join(' · ')),
+        trailing: Checkbox(value: episode.watched, onChanged: (value) => onWatched(value ?? false)),
+      ),
     );
   }
 
