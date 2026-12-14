@@ -32,3 +32,23 @@ JOIN (VALUES
 ) AS e (external_id, season_number, episode_number, name, air_date, runtime_minutes)
     ON e.external_id = t.external_id AND e.season_number = s.season_number
 ON CONFLICT (season_id, episode_number) DO NOTHING;
+
+-- Genres (M7), named as TMDB names them.
+INSERT INTO genres (name) VALUES
+    ('Drama'), ('Crime'), ('Mystery'), ('Sci-Fi & Fantasy'), ('Action'), ('Science Fiction')
+ON CONFLICT (name) DO NOTHING;
+
+INSERT INTO title_genres (title_id, genre_id)
+SELECT t.id, g.id
+FROM titles t
+JOIN (VALUES
+    ('SHOW',  '1396',  'Drama'),
+    ('SHOW',  '1396',  'Crime'),
+    ('SHOW',  '95396', 'Drama'),
+    ('SHOW',  '95396', 'Mystery'),
+    ('SHOW',  '95396', 'Sci-Fi & Fantasy'),
+    ('MOVIE', '27205', 'Action'),
+    ('MOVIE', '27205', 'Science Fiction')
+) AS v (kind, external_id, genre) ON v.kind = t.kind AND v.external_id = t.external_id
+JOIN genres g ON g.name = v.genre
+ON CONFLICT DO NOTHING;

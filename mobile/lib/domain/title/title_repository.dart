@@ -1,9 +1,13 @@
-import 'media_title.dart';
 import 'title_detail.dart';
+import 'title_page.dart';
+import 'title_query.dart';
 
 abstract class TitleRepository {
-  /// Titles in the catalog, ordered by name.
-  Future<List<MediaTitle>> fetchTitles();
+  /// One page (zero-based) of catalog titles matching [query].
+  Future<TitlePage> fetchTitles(TitleQuery query, {int page = 0});
+
+  /// Genre names used by at least one title, alphabetically.
+  Future<List<String>> fetchGenres();
 
   /// Throws [CatalogNotFoundException] when the title does not exist.
   Future<TitleDetail> fetchTitleDetail(int titleId);

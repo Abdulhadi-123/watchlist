@@ -15,10 +15,12 @@ import java.util.Objects;
 
 /**
  * Imports a TMDB title into our catalog. Importing is idempotent: the title is keyed by (kind, TMDB id), so importing
- * again refreshes it (new episodes, corrected names) instead of creating a copy.
+ * again refreshes it (new episodes, corrected names, genres) instead of creating a copy.
  */
 @Service
 public class CatalogImportService {
+
+	private static final int MAX_GENRE_LENGTH = 50;
 
 	private final TmdbClient tmdb;
 	private final CatalogWriter writer;
@@ -52,7 +54,7 @@ public class CatalogImportService {
 
 	private static ImportedTitle fromMovie(TmdbModels.Movie movie) {
 		return new ImportedTitle(TitleKind.MOVIE, String.valueOf(movie.id()), titleName(movie.title()), movie.overview(),
-				TmdbModels.date(movie.releaseDate()), movie.posterPath(), List.of());
+				TmdbModels.date(movie.releaseDate()), movie.posterPath(), genres(movie.genres()), List.of());
 	}
 
 	private ImportedTitle fromShow(TmdbModels.Show show) {
@@ -65,7 +67,7 @@ public class CatalogImportService {
 				.map(CatalogImportService::season)
 				.toList();
 		return new ImportedTitle(TitleKind.SHOW, String.valueOf(show.id()), titleName(show.name()), show.overview(),
-				TmdbModels.date(show.firstAirDate()), show.posterPath(), seasons);
+				TmdbModels.date(show.firstAirDate()), show.posterPath(), genres(show.genres()), seasons);
 	}
 
 	private static ImportedTitle.Season season(TmdbModels.Season season) {
@@ -80,6 +82,16 @@ public class CatalogImportService {
 				.toList();
 		String name = isBlank(season.name()) ? "Season " + season.seasonNumber() : limit(season.name());
 		return new ImportedTitle.Season(season.seasonNumber(), name, episodes);
+	}
+
+	private static List<String> genres(List<TmdbModels.Genre> genres) {
+		return genres == null ? List.of() : genres.stream()
+				.map(TmdbModels.Genre::name)
+				.filter(name -> !isBlank(name))
+				.map(String::trim)
+				.map(name -> name.length() <= MAX_GENRE_LENGTH ? name : name.substring(0, MAX_GENRE_LENGTH))
+				.distinct()
+				.toList();
 	}
 
 	private static String titleName(String name) {

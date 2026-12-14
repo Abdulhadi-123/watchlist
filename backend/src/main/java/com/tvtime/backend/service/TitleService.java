@@ -7,11 +7,14 @@ import com.tvtime.backend.domain.UserTitle;
 import com.tvtime.backend.domain.UserTitleId;
 import com.tvtime.backend.domain.WatchStatus;
 import com.tvtime.backend.dto.EpisodeResponse;
+import com.tvtime.backend.dto.PageResponse;
 import com.tvtime.backend.dto.SeasonSummaryResponse;
 import com.tvtime.backend.dto.TitleDetailResponse;
+import com.tvtime.backend.dto.TitleFilter;
 import com.tvtime.backend.dto.TitleResponse;
 import com.tvtime.backend.exception.SeasonNotFoundException;
 import com.tvtime.backend.exception.TitleNotFoundException;
+import com.tvtime.backend.repository.CatalogQueryRepository;
 import com.tvtime.backend.repository.EpisodeRepository;
 import com.tvtime.backend.repository.EpisodeWatchRepository;
 import com.tvtime.backend.repository.SeasonRepository;
@@ -29,23 +32,33 @@ import java.util.Set;
 public class TitleService {
 
 	private final TitleRepository titles;
+	private final CatalogQueryRepository catalog;
 	private final SeasonRepository seasons;
 	private final EpisodeRepository episodes;
 	private final UserTitleRepository library;
 	private final EpisodeWatchRepository watches;
 
-	public TitleService(TitleRepository titles, SeasonRepository seasons, EpisodeRepository episodes,
-			UserTitleRepository library, EpisodeWatchRepository watches) {
+	public TitleService(TitleRepository titles, CatalogQueryRepository catalog, SeasonRepository seasons,
+			EpisodeRepository episodes, UserTitleRepository library, EpisodeWatchRepository watches) {
 		this.titles = titles;
+		this.catalog = catalog;
 		this.seasons = seasons;
 		this.episodes = episodes;
 		this.library = library;
 		this.watches = watches;
 	}
 
+	/** Two queries: the total count (for totalPages) and the requested page. An empty result skips the second. */
 	@Transactional(readOnly = true)
-	public List<TitleResponse> listTitles() {
-		return titles.findAllByOrderByNameAsc().stream().map(TitleResponse::from).toList();
+	public PageResponse<TitleResponse> listTitles(TitleFilter filter) {
+		long total = catalog.count(filter);
+		List<TitleResponse> items = total <= filter.offset() ? List.of() : catalog.find(filter);
+		return PageResponse.of(items, filter.page(), filter.size(), total);
+	}
+
+	@Transactional(readOnly = true)
+	public List<String> listGenres() {
+		return catalog.usedGenreNames();
 	}
 
 	@Transactional(readOnly = true)
@@ -54,7 +67,7 @@ public class TitleService {
 		List<SeasonSummaryResponse> seasonSummaries =
 				title.getKind() == TitleKind.MOVIE ? List.of() : seasons.findSummariesByTitleId(id, userId);
 		WatchStatus status = library.findById(new UserTitleId(userId, id)).map(UserTitle::getStatus).orElse(null);
-		return TitleDetailResponse.from(title, seasonSummaries, status);
+		return TitleDetailResponse.from(title, catalog.genreNames(id), seasonSummaries, status);
 	}
 
 	@Transactional(readOnly = true)

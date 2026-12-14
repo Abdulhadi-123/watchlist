@@ -27,6 +27,7 @@ a learning vehicle for a Flutter developer learning Spring Boot. Explain the
 - Frontend: Flutter (Dart), Riverpod for state and DI (ADR-0002), app lives in `mobile/`
 - Auth: JWT access tokens (15 min) + rotated refresh tokens stored as hashes (ADR-0006)
 - External data: TMDB API (from M6, ADR-0011): RestClient in `tmdb/`, Caffeine cache, daily popular import
+- Catalog search (M7, ADR-0012): offset pages capped at 50, pg_trgm typo-tolerant search, genres via `genres`/`title_genres`
 - Containers: Docker (from M11)
 
 ## Folder structure
@@ -102,7 +103,7 @@ docker compose up -d db                       # start; use `docker compose down`
 scripts/dev-backend.sh                        # preferred: starts db + backend on 8081 with its own env
 cd backend && SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run   # manual alternative; port 8081 (8080 is used by the local GitLab container)
 cd backend && ./mvnw test                     # needs Docker running (Testcontainers)
-curl localhost:8081/api/v1/titles             # sample titles (dev profile)
+curl localhost:8081/api/v1/titles             # needs a Bearer token; one page: ?q=&kind=&genre=&year=&sort=&page=&size= (M7)
 curl localhost:8081/actuator/health           # expect {"status":"UP"}
 
 # Mobile (Flutter 3.50)
@@ -110,15 +111,16 @@ cd mobile && flutter pub get
 cd mobile && flutter analyze
 cd mobile && flutter test                    # if it fails to delete build/native_assets (OneDrive lock): rm -rf build
 cd mobile && flutter run -d windows           # Windows desktop; API defaults to http://localhost:8081
+# Windows build fails with "file INSTALL cannot find build/native_assets/windows": mkdir -p mobile/build/native_assets/windows
 cd mobile && flutter run -d linux --dart-define=API_BASE_URL=http://localhost:8081   # WSL only
 ```
 
-Migrations: `backend/src/main/resources/db/migration/` (V1-V6). Never edit an applied one; add V7+.
+Migrations: `backend/src/main/resources/db/migration/` (V1-V7). Never edit an applied one; add V8+.
 Dev sample data: `db/dev/R__dev_seed.sql`, loaded only with the `dev` profile.
 
 Not yet available: Dockerfiles (M11), Android emulator setup (the Windows desktop app is the dev target).
 
-Planned after M6: a generic "Import from other apps" milestone (one import pipeline, one adapter per
+Planned after M7: a generic "Import from other apps" milestone (one import pipeline, one adapter per
 source app such as Letterboxd, TV Time, Trakt, IMDb). See `docs/milestones/05-watch-tracking.md`.
 
 ## Decisions log

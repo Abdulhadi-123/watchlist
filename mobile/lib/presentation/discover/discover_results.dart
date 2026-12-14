@@ -8,7 +8,8 @@ import '../common/poster.dart';
 import '../common/tmdb_attribution.dart';
 import '../title/title_detail_page.dart';
 
-/// TMDB search results. Tapping a result imports it (if needed) and opens the usual title page.
+/// TMDB search results, as a non-scrolling section of the Browse list. Tapping a result imports it (if needed) and
+/// opens the usual title page.
 class DiscoverResults extends ConsumerStatefulWidget {
   const DiscoverResults({super.key});
 
@@ -27,19 +28,25 @@ class _DiscoverResultsState extends ConsumerState<DiscoverResults> {
     return results.when(
       data: (items) {
         if (items.isEmpty) {
-          return Center(child: Text(query.length < 2 ? 'Keep typing to search TMDB' : 'No results for "$query"'));
+          return _message(query.length < 2 ? 'Keep typing to search TMDB' : 'No results for "$query"');
         }
-        return ListView(
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (final result in items) _tile(result),
             const TmdbAttribution(),
           ],
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, _) => Center(child: Text('Search failed: $error')),
+      loading: () => const Padding(
+        padding: EdgeInsets.all(16),
+        child: Center(child: CircularProgressIndicator()),
+      ),
+      error: (error, _) => _message('Search failed: $error'),
     );
   }
+
+  Widget _message(String text) => Padding(padding: const EdgeInsets.all(16), child: Center(child: Text(text)));
 
   Widget _tile(DiscoverResult result) {
     final importing = _importing.contains(result.key);
@@ -72,8 +79,9 @@ class _DiscoverResultsState extends ConsumerState<DiscoverResults> {
     setState(() => _importing.add(result.key));
     try {
       final title = await ref.read(discoverRepositoryProvider).importTitle(result.kind, result.tmdbId);
-      // The catalog list and the "In catalog" marks are now out of date.
+      // The catalog list, its genres and the "In catalog" marks are now out of date.
       ref.invalidate(titlesProvider);
+      ref.invalidate(genresProvider);
       ref.invalidate(discoverResultsProvider);
       return title;
     } catch (error) {

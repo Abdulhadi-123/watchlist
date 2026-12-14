@@ -4,6 +4,7 @@ import com.tvtime.backend.dto.EpisodeResponse;
 import com.tvtime.backend.dto.RegisterRequest;
 import com.tvtime.backend.dto.SeasonSummaryResponse;
 import com.tvtime.backend.dto.TitleDetailResponse;
+import com.tvtime.backend.dto.PageResponse;
 import com.tvtime.backend.dto.TitleResponse;
 import com.tvtime.backend.dto.TokenResponse;
 import org.junit.jupiter.api.BeforeEach;
@@ -113,8 +114,8 @@ class CatalogApiTest {
 	}
 
 	private long idOf(String name) {
-		List<TitleResponse> titles = client.get().uri("/api/v1/titles").retrieve().body(new ParameterizedTypeReference<>() {
-		});
+		List<TitleResponse> titles = client.get().uri("/api/v1/titles?size=50").retrieve().body(new ParameterizedTypeReference<PageResponse<TitleResponse>>() {
+		}).items();
 		return titles.stream().filter(t -> t.name().equals(name)).findFirst().orElseThrow().id();
 	}
 

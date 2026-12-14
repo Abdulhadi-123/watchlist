@@ -4,21 +4,24 @@ import 'package:http/testing.dart';
 import 'package:tv_time_mobile/data/title/http_title_repository.dart';
 import 'package:tv_time_mobile/domain/title/catalog_exception.dart';
 import 'package:tv_time_mobile/domain/title/media_title.dart';
+import 'package:tv_time_mobile/domain/title/title_query.dart';
 
 void main() {
-  test('maps the API JSON into domain titles', () async {
+  test('maps one page of the API JSON into domain titles', () async {
     final client = MockClient((request) async {
-      expect(request.url.toString(), 'http://test/api/v1/titles');
+      expect(request.url.toString(), 'http://test/api/v1/titles?page=0&size=20');
       return http.Response(
-        '[{"id":1,"kind":"SHOW","name":"Breaking Bad","overview":null,"releaseDate":"2008-01-20"},'
-        '{"id":2,"kind":"MOVIE","name":"Inception","overview":"Dreams","releaseDate":null}]',
+        '{"items":[{"id":1,"kind":"SHOW","name":"Breaking Bad","overview":null,"releaseDate":"2008-01-20"},'
+        '{"id":2,"kind":"MOVIE","name":"Inception","overview":"Dreams","releaseDate":null}],'
+        '"page":0,"size":20,"totalItems":22,"totalPages":2}',
         200,
       );
     });
     final repo = HttpTitleRepository(baseUrl: 'http://test', client: client);
 
-    final titles = await repo.fetchTitles();
+    final page = await repo.fetchTitles(const TitleQuery());
 
+    final titles = page.items;
     expect(titles, hasLength(2));
     expect(titles[0].kind, TitleKind.show);
     expect(titles[0].releaseDate, DateTime(2008, 1, 20));
@@ -26,13 +29,49 @@ void main() {
     expect(titles[1].kind, TitleKind.movie);
     expect(titles[1].releaseDate, isNull);
     expect(titles[1].overview, 'Dreams');
+    expect(page.totalItems, 22);
+    expect(page.hasMore, isTrue);
+  });
+
+  test('sends every filter as an encoded query parameter', () async {
+    late Uri url;
+    final client = MockClient((request) async {
+      url = request.url;
+      return http.Response('{"items":[],"page":2,"size":20,"totalItems":0,"totalPages":0}', 200);
+    });
+    final repo = HttpTitleRepository(baseUrl: 'http://test', client: client);
+
+    await repo.fetchTitles(
+      const TitleQuery(text: 'the office', kind: TitleKind.show, genre: 'Sci-Fi & Fantasy', year: 2005, sort: TitleSort.newest),
+      page: 2,
+    );
+
+    expect(url.queryParameters, {
+      'q': 'the office',
+      'kind': 'SHOW',
+      'genre': 'Sci-Fi & Fantasy',
+      'year': '2005',
+      'sort': 'NEWEST',
+      'page': '2',
+      'size': '20',
+    });
+  });
+
+  test('fetchGenres returns the genre names', () async {
+    final client = MockClient((request) async {
+      expect(request.url.toString(), 'http://test/api/v1/genres');
+      return http.Response('["Comedy","Drama"]', 200);
+    });
+    final repo = HttpTitleRepository(baseUrl: 'http://test', client: client);
+
+    expect(await repo.fetchGenres(), ['Comedy', 'Drama']);
   });
 
   test('throws when the server returns an error status', () async {
     final client = MockClient((_) async => http.Response('boom', 500));
     final repo = HttpTitleRepository(baseUrl: 'http://test', client: client);
 
-    expect(repo.fetchTitles(), throwsException);
+    expect(repo.fetchTitles(const TitleQuery()), throwsException);
   });
 
   group('fetchTitleDetail', () {
@@ -40,7 +79,7 @@ void main() {
       final client = MockClient((request) async {
         expect(request.url.toString(), 'http://test/api/v1/titles/1');
         return http.Response(
-          '{"id":1,"kind":"SHOW","name":"Breaking Bad","overview":"Chemistry","releaseDate":"2008-01-20",'
+          '{"id":1,"kind":"SHOW","name":"Breaking Bad","overview":"Chemistry","releaseDate":"2008-01-20","genres":["Crime","Drama"],'
           '"seasons":[{"seasonNumber":1,"name":"Season 1","episodeCount":3},'
           '{"seasonNumber":2,"name":null,"episodeCount":2}]}',
           200,
@@ -51,6 +90,7 @@ void main() {
       final detail = await repo.fetchTitleDetail(1);
 
       expect(detail.title.name, 'Breaking Bad');
+      expect(detail.genres, ['Crime', 'Drama']);
       expect(detail.seasons, hasLength(2));
       expect(detail.seasons[0].episodeCount, 3);
       expect(detail.seasons[1].displayName, 'Season 2');

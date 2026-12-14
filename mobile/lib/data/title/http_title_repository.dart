@@ -4,7 +4,8 @@ import 'package:http/http.dart' as http;
 
 import '../../domain/title/catalog_exception.dart';
 import '../../domain/title/title_detail.dart';
-import '../../domain/title/media_title.dart';
+import '../../domain/title/title_page.dart';
+import '../../domain/title/title_query.dart';
 import '../../domain/title/title_repository.dart';
 import '../library/watch_status_codec.dart';
 import 'title_json.dart';
@@ -12,13 +13,35 @@ import 'title_json.dart';
 class HttpTitleRepository implements TitleRepository {
   HttpTitleRepository({required this.baseUrl, required this.client});
 
+  static const pageSize = 20;
+
   final String baseUrl;
   final http.Client client;
 
   @override
-  Future<List<MediaTitle>> fetchTitles() async {
-    final list = await _getJson('/api/v1/titles') as List<dynamic>;
-    return list.map((json) => titleFromJson(json as Map<String, dynamic>)).toList();
+  Future<TitlePage> fetchTitles(TitleQuery query, {int page = 0}) async {
+    final params = <String, String>{
+      'q': ?query.text,
+      if (query.kind case final kind?) 'kind': titleKindToJson(kind),
+      'genre': ?query.genre,
+      if (query.year case final year?) 'year': '$year',
+      if (query.sort case final sort?) 'sort': sort.name.toUpperCase(),
+      'page': '$page',
+      'size': '$pageSize',
+    };
+    final json = await _getJson('/api/v1/titles', params) as Map<String, dynamic>;
+    return TitlePage(
+      items: (json['items'] as List<dynamic>).map((t) => titleFromJson(t as Map<String, dynamic>)).toList(),
+      page: json['page'] as int,
+      totalPages: json['totalPages'] as int,
+      totalItems: json['totalItems'] as int,
+    );
+  }
+
+  @override
+  Future<List<String>> fetchGenres() async {
+    final list = await _getJson('/api/v1/genres') as List<dynamic>;
+    return list.cast<String>();
   }
 
   @override
@@ -35,6 +58,7 @@ class HttpTitleRepository implements TitleRepository {
         .toList();
     return TitleDetail(
       title: titleFromJson(json),
+      genres: (json['genres'] as List<dynamic>? ?? const []).cast<String>(),
       seasons: seasons,
       libraryStatus: watchStatusFromJson(json['libraryStatus']),
     );
@@ -56,8 +80,10 @@ class HttpTitleRepository implements TitleRepository {
         .toList();
   }
 
-  Future<Object?> _getJson(String path) async {
-    final response = await client.get(Uri.parse('$baseUrl$path'));
+  // Query parameters go through Uri, which percent-encodes them ("Sci-Fi & Fantasy" stays one value).
+  Future<Object?> _getJson(String path, [Map<String, String>? params]) async {
+    final uri = Uri.parse('$baseUrl$path');
+    final response = await client.get(params == null ? uri : uri.replace(queryParameters: params));
     if (response.statusCode == 404) {
       throw CatalogNotFoundException(_problemDetail(response.body) ?? 'Not found');
     }

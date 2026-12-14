@@ -62,6 +62,14 @@ class _DetailBody extends ConsumerWidget {
           const SizedBox(height: 8),
           Text(title.overview!, style: textTheme.bodyMedium),
         ],
+        if (detail.genres.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [for (final genre in detail.genres) Chip(label: Text(genre), visualDensity: VisualDensity.compact)],
+          ),
+        ],
         const SizedBox(height: 16),
         Wrap(
           spacing: 8,

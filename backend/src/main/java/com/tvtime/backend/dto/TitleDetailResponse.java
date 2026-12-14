@@ -16,13 +16,15 @@ public record TitleDetailResponse(
 		String overview,
 		LocalDate releaseDate,
 		String posterUrl,
+		List<String> genres,
 		List<SeasonSummaryResponse> seasons,
 		WatchStatus libraryStatus
 ) {
 
-	public static TitleDetailResponse from(Title title, List<SeasonSummaryResponse> seasons, WatchStatus libraryStatus) {
+	public static TitleDetailResponse from(Title title, List<String> genres, List<SeasonSummaryResponse> seasons,
+			WatchStatus libraryStatus) {
 		return new TitleDetailResponse(title.getId(), title.getKind(), title.getName(), title.getOverview(),
-				title.getReleaseDate(), TmdbImages.posterUrl(title.getPosterPath()), seasons, libraryStatus);
+				title.getReleaseDate(), TmdbImages.posterUrl(title.getPosterPath()), genres, seasons, libraryStatus);
 	}
 
 }

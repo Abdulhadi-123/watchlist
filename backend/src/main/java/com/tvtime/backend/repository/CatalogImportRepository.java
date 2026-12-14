@@ -5,6 +5,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * Catalog writes for TMDB imports, as plain SQL upserts through JdbcClient.
@@ -42,6 +43,31 @@ public class CatalogImportRepository {
 				.param("posterPath", posterPath)
 				.query(Long.class)
 				.single();
+	}
+
+	/** Makes the title's genres exactly {@code names}: creates unknown genres, links new ones, unlinks dropped ones. */
+	public void replaceGenres(long titleId, List<String> names) {
+		if (names.isEmpty()) {
+			jdbc.sql("delete from title_genres where title_id = :titleId").param("titleId", titleId).update();
+			return;
+		}
+		for (String name : names) {
+			jdbc.sql("insert into genres (name) values (:name) on conflict (name) do nothing").param("name", name).update();
+		}
+		// A collection parameter expands to one placeholder per element: name in (?, ?, ?).
+		jdbc.sql("""
+						delete from title_genres
+						where title_id = :titleId and genre_id not in (select id from genres where name in (:names))""")
+				.param("titleId", titleId)
+				.param("names", names)
+				.update();
+		jdbc.sql("""
+						insert into title_genres (title_id, genre_id)
+						select :titleId, id from genres where name in (:names)
+						on conflict do nothing""")
+				.param("titleId", titleId)
+				.param("names", names)
+				.update();
 	}
 
 	public long upsertSeason(long titleId, int seasonNumber, String name) {

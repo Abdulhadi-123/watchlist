@@ -8,10 +8,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
-/** Spring Data generates the implementation at startup from the method name. */
+/** Spring Data generates the implementation at startup from the method name. Catalog search is in CatalogQueryRepository. */
 public interface TitleRepository extends JpaRepository<Title, Long> {
-
-	List<Title> findAllByOrderByNameAsc();
 
 	Optional<Title> findByKindAndExternalId(TitleKind kind, String externalId);
 

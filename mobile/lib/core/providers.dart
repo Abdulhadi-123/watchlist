@@ -18,10 +18,11 @@ import '../domain/health/health_repository.dart';
 import '../domain/library/library_entry.dart';
 import '../domain/library/library_repository.dart';
 import '../domain/title/catalog_exception.dart';
-import '../domain/title/media_title.dart';
 import '../domain/title/title_detail.dart';
+import '../domain/title/title_query.dart';
 import '../domain/title/title_repository.dart';
 import 'auth/session_controller.dart';
+import 'catalog/catalog_controller.dart';
 import 'discover/search_query_controller.dart';
 import 'library/episodes_controller.dart';
 import 'library/title_detail_controller.dart';
@@ -75,9 +76,13 @@ final titleRepositoryProvider = Provider<TitleRepository>(
   ),
 );
 
-final titlesProvider = FutureProvider<List<MediaTitle>>(
-  (ref) => ref.watch(titleRepositoryProvider).fetchTitles(),
-);
+/// Filter chips for the catalog list (kind, genre, year, sort).
+final catalogFilterProvider = NotifierProvider<CatalogFilterController, TitleQuery>(CatalogFilterController.new);
+
+/// The catalog pages loaded so far for the current search text and filters (see CatalogController).
+final titlesProvider = AsyncNotifierProvider<CatalogController, CatalogList>(CatalogController.new);
+
+final genresProvider = FutureProvider<List<String>>((ref) => ref.watch(titleRepositoryProvider).fetchGenres());
 
 // Riverpod retries failed providers by default. A 404 will not fix itself, so it is not retried.
 Duration? _retryUnlessNotFound(int retryCount, Object error) =>

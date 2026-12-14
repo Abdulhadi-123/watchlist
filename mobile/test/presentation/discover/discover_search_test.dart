@@ -8,6 +8,8 @@ import 'package:tv_time_mobile/domain/discover/discover_repository.dart';
 import 'package:tv_time_mobile/domain/discover/discover_result.dart';
 import 'package:tv_time_mobile/domain/title/media_title.dart';
 import 'package:tv_time_mobile/domain/title/title_detail.dart';
+import 'package:tv_time_mobile/domain/title/title_page.dart';
+import 'package:tv_time_mobile/domain/title/title_query.dart';
 import 'package:tv_time_mobile/domain/title/title_repository.dart';
 import 'package:tv_time_mobile/presentation/common/tmdb_attribution.dart';
 import 'package:tv_time_mobile/presentation/title/title_detail_page.dart';
@@ -21,10 +23,14 @@ void main() {
   late MockTitleRepository titles;
   late MockDiscoverRepository discover;
 
+  setUpAll(() => registerFallbackValue(const TitleQuery()));
+
   setUp(() {
     titles = MockTitleRepository();
     discover = MockDiscoverRepository();
-    when(() => titles.fetchTitles()).thenAnswer((_) async => []);
+    when(() => titles.fetchTitles(any(), page: any(named: 'page')))
+        .thenAnswer((_) async => const TitlePage(items: [], page: 0, totalPages: 0, totalItems: 0));
+    when(() => titles.fetchGenres()).thenAnswer((_) async => []);
   });
 
   Widget app() => ProviderScope(

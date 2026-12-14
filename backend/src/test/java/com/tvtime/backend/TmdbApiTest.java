@@ -7,6 +7,7 @@ import com.tvtime.backend.dto.ImportRequest;
 import com.tvtime.backend.dto.RegisterRequest;
 import com.tvtime.backend.dto.SeasonSummaryResponse;
 import com.tvtime.backend.dto.TitleDetailResponse;
+import com.tvtime.backend.dto.PageResponse;
 import com.tvtime.backend.dto.TitleResponse;
 import com.tvtime.backend.dto.TokenResponse;
 import com.tvtime.backend.dto.TrackingResponse;
@@ -117,6 +118,7 @@ class TmdbApiTest {
 		assertThat(detail.seasons()).extracting(SeasonSummaryResponse::seasonNumber).containsExactly(1, 2);
 		assertThat(detail.seasons()).extracting(SeasonSummaryResponse::episodeCount).containsExactly(2L, 1L);
 		assertThat(detail.seasons().get(1).name()).isEqualTo("Season 2");
+		assertThat(detail.genres()).containsExactly("Comedy", "Drama");
 		// One request for the show, one for all its seasons.
 		assertThat(tmdb.hits("/tv/500")).isEqualTo(1);
 		assertThat(tmdb.hits("/tv/500?append_to_response=season/1,season/2")).isEqualTo(1);
@@ -221,7 +223,7 @@ class TmdbApiTest {
 	private static void stubShow(long id, String name, int season1Episodes, int season2Episodes) {
 		boolean hasSeason2 = season2Episodes > 0;
 		tmdb.json("/tv/" + id, """
-				{"id":%d,"name":"%s","overview":"About %s","first_air_date":"2020-01-01","poster_path":"/%d.jpg",
+				{"id":%d,"name":"%s","overview":"About %s","first_air_date":"2020-01-01","poster_path":"/%d.jpg","genres":[{"id":18,"name":"Drama"},{"id":35,"name":"Comedy"}],
 				 "seasons":[{"season_number":0},{"season_number":1}%s]}"""
 				.formatted(id, name, name, id, hasSeason2 ? ",{\"season_number\":2}" : ""));
 		String season2 = hasSeason2 ? ",\"season/2\":{\"season_number\":2,\"name\":\"\",\"episodes\":" + episodes(season2Episodes) + "}" : "";
@@ -262,8 +264,8 @@ class TmdbApiTest {
 	}
 
 	private List<TitleResponse> titles() {
-		return client.get().uri("/api/v1/titles").retrieve().body(new ParameterizedTypeReference<>() {
-		});
+		return client.get().uri("/api/v1/titles?size=50").retrieve().body(new ParameterizedTypeReference<PageResponse<TitleResponse>>() {
+		}).items();
 	}
 
 	private long idOf(String name) {

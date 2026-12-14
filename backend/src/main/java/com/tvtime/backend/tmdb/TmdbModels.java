@@ -56,12 +56,17 @@ public final class TmdbModels {
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)
+	public record Genre(String name) {
+	}
+
+	@JsonIgnoreProperties(ignoreUnknown = true)
 	public record Movie(
 			long id,
 			String title,
 			String overview,
 			@JsonProperty("release_date") String releaseDate,
-			@JsonProperty("poster_path") String posterPath
+			@JsonProperty("poster_path") String posterPath,
+			List<Genre> genres
 	) {
 	}
 
@@ -72,6 +77,7 @@ public final class TmdbModels {
 			String overview,
 			@JsonProperty("first_air_date") String firstAirDate,
 			@JsonProperty("poster_path") String posterPath,
+			List<Genre> genres,
 			List<SeasonSummary> seasons
 	) {
 	}
