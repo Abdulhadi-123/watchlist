@@ -23,7 +23,8 @@ Questions to settle:
 - `GET /api/v1/discover/search?query=` searches TMDB and marks results already in the catalog.
 - `POST /api/v1/titles/import {kind, tmdbId}` imports one title, with all seasons and episodes for shows.
 - `PopularTitlesJob` imports TMDB's popular movies and shows daily at 04:00 UTC (`app.tmdb.popular-cron`,
-  `app.tmdb.popular-pages`, 20 titles per page per kind), and once at startup when no title was ever synced.
+  `app.tmdb.popular-pages`, 20 titles per page per kind), and at every startup (changed in M8: it used to run at startup only on an empty catalog, so a
+  server that was off at 04:00 never filled up; the default also went from 1 to 10 pages).
   It skips titles synced in the last 20 hours and stops at the first TMDB outage or repeated 429.
 
 **Identity:** a title is `(kind, external_id)`, where `external_id` is the TMDB id. TMDB numbers movies

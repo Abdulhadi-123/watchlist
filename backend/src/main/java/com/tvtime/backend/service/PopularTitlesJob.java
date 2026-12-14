@@ -4,7 +4,6 @@ import com.tvtime.backend.config.TmdbProperties;
 import com.tvtime.backend.domain.TitleKind;
 import com.tvtime.backend.exception.TmdbNotFoundException;
 import com.tvtime.backend.exception.TmdbUnavailableException;
-import com.tvtime.backend.repository.TitleRepository;
 import com.tvtime.backend.tmdb.TmdbClient;
 import com.tvtime.backend.tmdb.TmdbModels;
 import org.slf4j.Logger;
@@ -18,8 +17,8 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 
 /**
- * Keeps the catalog stocked: once a day, imports TMDB's popular movies and shows. Titles refreshed in the last
- * 20 hours are skipped, so a restart does not re-download everything.
+ * Keeps the catalog stocked: at startup and once a day, imports TMDB's popular movies and shows. Titles refreshed in
+ * the last 20 hours are skipped, so a restart only re-reads the popular lists instead of re-downloading everything.
  */
 @Component
 public class PopularTitlesJob {
@@ -29,14 +28,11 @@ public class PopularTitlesJob {
 
 	private final TmdbClient tmdb;
 	private final CatalogImportService importer;
-	private final TitleRepository titles;
 	private final TmdbProperties properties;
 
-	public PopularTitlesJob(TmdbClient tmdb, CatalogImportService importer, TitleRepository titles,
-			TmdbProperties properties) {
+	public PopularTitlesJob(TmdbClient tmdb, CatalogImportService importer, TmdbProperties properties) {
 		this.tmdb = tmdb;
 		this.importer = importer;
-		this.titles = titles;
 		this.properties = properties;
 	}
 
@@ -46,11 +42,14 @@ public class PopularTitlesJob {
 		importPopular();
 	}
 
-	/** First run on a fresh database, in the background (@Async) so the server is usable immediately. */
+	/**
+	 * Also runs at every startup, in the background (@Async) so the server is usable immediately. This way the catalog
+	 * fills up even when the server was off at the scheduled time, and a larger popular-pages setting applies at once.
+	 */
 	@Async
 	@EventListener(ApplicationReadyEvent.class)
 	public void onStartup() {
-		if (properties.syncOnStartup() && tmdb.isConfigured() && !titles.existsByLastSyncedAtIsNotNull()) {
+		if (properties.syncOnStartup() && tmdb.isConfigured()) {
 			importPopular();
 		}
 	}
@@ -64,10 +63,13 @@ public class PopularTitlesJob {
 		int imported = 0;
 		try {
 			for (TitleKind kind : TitleKind.values()) {
-				for (int page = 1; page <= properties.popularPages(); page++) {
-					for (TmdbModels.ListItem item : tmdb.popular(kind, page).results()) {
+				int lastPage = properties.popularPages();
+				for (int page = 1; page <= lastPage; page++) {
+					TmdbModels.Page results = tmdb.popular(kind, page);
+					for (TmdbModels.ListItem item : results.results()) {
 						imported += importOne(kind, item.id()) ? 1 : 0;
 					}
+					lastPage = Math.min(lastPage, results.totalPages());
 				}
 			}
 		} catch (TmdbUnavailableException e) {

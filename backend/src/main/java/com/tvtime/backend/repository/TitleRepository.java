@@ -15,6 +15,5 @@ public interface TitleRepository extends JpaRepository<Title, Long> {
 
 	List<Title> findByExternalIdIn(Collection<String> externalIds);
 
-	boolean existsByLastSyncedAtIsNotNull();
 
 }
